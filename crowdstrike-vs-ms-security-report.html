@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>エンドポイントセキュリティ体制 比較調査報告書 — CrowdStrike Falcon導入 vs Microsoftサービス統一(2026年8月版)</title>
+<style>
+  :root{
+    --navy:#1a2b4a; --blue:#2563eb; --lightblue:#eff6ff; --accent:#0d9488;
+    --warn-bg:#fffbeb; --warn-border:#f59e0b; --danger-bg:#fef2f2; --danger-border:#dc2626;
+    --ok-bg:#f0fdf4; --ok-border:#16a34a; --gray:#64748b; --border:#e2e8f0; --bg:#f8fafc;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif; background:var(--bg); color:#1e293b; line-height:1.85; font-size:15px;}
+  .container{max-width:1080px; margin:0 auto; padding:24px 20px 80px;}
+  header{background:linear-gradient(135deg,var(--navy) 0%,#2c4a7c 100%); color:#fff; border-radius:12px; padding:36px 40px; margin-bottom:28px;}
+  header h1{font-size:25px; line-height:1.5; margin-bottom:12px;}
+  header .sub{font-size:13.5px; opacity:.85; line-height:1.7;}
+  header .badge{display:inline-block; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:2px 14px; font-size:12px; margin:10px 8px 0 0;}
+  h2{font-size:20px; color:var(--navy); border-left:6px solid var(--blue); padding-left:12px; margin:48px 0 18px;}
+  h3{font-size:16.5px; color:var(--navy); margin:28px 0 10px; border-bottom:2px solid var(--border); padding-bottom:6px;}
+  p{margin:10px 0;}
+  section{background:#fff; border:1px solid var(--border); border-radius:10px; padding:28px 32px; margin-bottom:24px;}
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:13.5px; background:#fff;}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; font-weight:600; border:1px solid #33435f;}
+  td{padding:8px 10px; border:1px solid var(--border); vertical-align:top;}
+  tr:nth-child(even) td{background:#f8fafc;}
+  .tablewrap{overflow-x:auto;}
+  .note{background:var(--lightblue); border-left:4px solid var(--blue); border-radius:6px; padding:12px 16px; margin:14px 0; font-size:13.5px;}
+  .warn{background:var(--warn-bg); border-left:4px solid var(--warn-border); border-radius:6px; padding:12px 16px; margin:14px 0; font-size:13.5px;}
+  .danger{background:var(--danger-bg); border-left:4px solid var(--danger-border); border-radius:6px; padding:12px 16px; margin:14px 0; font-size:13.5px;}
+  .ok{background:var(--ok-bg); border-left:4px solid var(--ok-border); border-radius:6px; padding:12px 16px; margin:14px 0; font-size:13.5px;}
+  .src{font-size:12px; color:var(--gray); margin-top:4px;}
+  .src a{color:var(--blue); text-decoration:none;}
+  .src a:hover{text-decoration:underline;}
+  ul,ol{margin:8px 0 8px 24px;}
+  li{margin:5px 0;}
+  .toc{background:#fff; border:1px solid var(--border); border-radius:10px; padding:20px 28px; margin-bottom:24px;}
+  .toc ol{margin-left:20px;}
+  .toc a{color:var(--blue); text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  .tag{display:inline-block; border-radius:4px; padding:1px 8px; font-size:11.5px; font-weight:600; margin-right:6px; white-space:nowrap;}
+  .tag-cs{background:#fee2e2; color:#991b1b;}
+  .tag-ms{background:#dbeafe; color:#1e40af;}
+  .tag-tm{background:#fef3c7; color:#92400e;}
+  .tag-op{background:#dcfce7; color:#166534;}
+  .tag-un{background:#f1f5f9; color:#475569; border:1px dashed #94a3b8;}
+  .tag-vendor{background:#fef3c7; color:#92400e;}
+  .yes{color:#16a34a; font-weight:700;}
+  .no{color:#dc2626; font-weight:700;}
+  .maybe{color:#d97706; font-weight:700;}
+  code{background:#f1f5f9; border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:12.5px; font-family:Consolas,monospace;}
+  .price{font-size:16px; font-weight:700; color:var(--navy);}
+  footer{text-align:center; color:var(--gray); font-size:12px; margin-top:40px; line-height:1.8;}
+  .small{font-size:12.5px; color:var(--gray);}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>エンドポイントセキュリティ体制 比較調査報告書<br>— CrowdStrike Falcon 導入 vs Microsoftサービス統一 —</h1>
+  <div class="sub">
+    現行環境(トレンドマイクロ製ウイルス対策+OPTiM Biz Premium)を起点に、<strong>CrowdStrike Falcon導入案とMicrosoftセキュリティスタックへの統一案を、技術(機能・第三者評価・運用)と費用(日本円定価ベース)の両面で比較検討するための調査資料</strong>。全ての事実に出典を付し、確認できなかった事項は「未確認」と明記する。特定の結論を推奨するものではなく、判断材料の提供を目的とする。
+  </div>
+  <span class="badge">調査日: 2026年8月31日</span>
+  <span class="badge">調査方法: 8系統並列調査+重要51主張の敵対的検証(確認44/訂正4/不採用3)</span>
+  <span class="badge">価格は定価・参考価格ベース(実勢は要見積)</span>
+</header>
+
+<div class="toc">
+  <strong>目次</strong>
+  <ol>
+    <li><a href="#s0">本書の前提条件と読み方</a></li>
+    <li><a href="#s1">結論サマリ — 検討の構図と判断のポイント</a></li>
+    <li><a href="#s2">現行環境の整理と契約タイムライン</a></li>
+    <li><a href="#s3">CrowdStrike Falcon — 製品体系・機能・価格</a></li>
+    <li><a href="#s4">Microsoftセキュリティスタック — 機能・内包関係・価格</a></li>
+    <li><a href="#s5">第三者評価の比較(MITRE/Gartner/Forrester/民間テスト機関)</a></li>
+    <li><a href="#s6">運用・MDR(監視サービス)の比較</a></li>
+    <li><a href="#s7">資産管理の比較 — OPTiM Biz Premium vs Intune</a></li>
+    <li><a href="#s8">費用試算(1,500ユーザー/台・年額と3年)</a></li>
+    <li><a href="#s9">リスクと信頼性 — 両社の障害・侵害の事実関係と集中リスク論</a></li>
+    <li><a href="#s10">M365 Copilot・エコシステム観点</a></li>
+    <li><a href="#s11">移行シナリオの想定とPoC評価観点</a></li>
+    <li><a href="#s12">見積取得時・ベンダー確認事項リスト</a></li>
+    <li><a href="#s13">未確認事項一覧</a></li>
+    <li><a href="#s14">出典一覧</a></li>
+  </ol>
+</div>
+
+<!-- ===================== 0 ===================== -->
+<section id="s0">
+<h2>0. 本書の前提条件と読み方</h2>
+<ol>
+  <li><strong>貴社環境の前提:</strong> 従業員約1,000〜1,500名の上場企業。Microsoft 365 E3を全社利用し、M365 Copilotを全ユーザーに展開済み。現行のエンドポイント保護はトレンドマイクロ製(社内呼称「ウイルスバスター」・正確な製品名は要確認→第2章)、資産管理/MDMはOPTiM Biz Premium。費用試算は1,500ユーザー=1,500台(Windows PC)で仮置きし、サーバー・モバイルは別建てで注記する。</li>
+  <li><strong>価格の扱い:</strong> Microsoftは日本公式サイトの日本円定価(税抜・年間契約の月額換算)、CrowdStrikeは米国公式の米ドル定価(日本円定価は存在しない→第3章)を用い、<strong>換算レートは1ドル=150円で仮置き</strong>する(Microsoftの円定価は$12=1,799円など約150円/ドルで設定されており整合)。実勢価格は代理店見積・ボリュームディスカウントで大きく変わるため、<strong>本書の金額は「定価ベースの構図把握」用</strong>であり、決裁用の数字は必ず見積で確定すること(→第12章)。</li>
+  <li><strong>情報の確度表示:</strong> ベンダー自身の発表(検出率100%等の主張を含む)は<span class="tag tag-vendor">ベンダー発表</span>と明示し、一次情報(公式ドキュメント・評価機関公式)と区別する。確認できなかった事項は本文中に「未確認」と記し、第13章に集約する。</li>
+  <li><strong>本書の立場:</strong> 特定製品の採用を推奨・断定しない。「〜が良いと想定する」等の表現は判断材料としての仮説であり、実施判断は貴社(情報システム部門・管理部門)が見積・PoC・監査上の要件を確認の上で行う前提とする。</li>
+</ol>
+<div class="note">
+<strong>調査・検証プロセス:</strong> ①CrowdStrike製品/②Microsoft Defenderスタック/③Microsoft日本円価格/④トレンドマイクロ現行製品/⑤OPTiM Biz vs Intune/⑥第三者評価/⑦運用・MDR/⑧リスク・信頼性の8系統を並列で調査(Web一次情報中心・のべ525回の検索/取得)。その後、結論を左右する51主張を別の検証エージェントが「反証するつもりで」再検証し、<strong>44件を一次情報で確認、4件を訂正(本書は訂正後の内容を記載)、3件は裏取り不能のため数値を不採用</strong>とした。
+</div>
+</section>
+
+<!-- ===================== 1 ===================== -->
+<section id="s1">
+<h2>1. 結論サマリ — 検討の構図と判断のポイント</h2>
+
+<h3>1-1. 選択肢は「2択」ではなく「組合せ」である</h3>
+<p>CrowdStrike FalconはEDR(侵入検知・対応)の領域では最上位評価だが、<strong>MDM・資産管理(OPTiM Bizの領域)を代替する製品ではない</strong>(→第3章・第7章)。逆にMicrosoft統一の場合も、現行のM365 E3に含まれるのはDefender for Endpoint P1(EDRなし)までで、<strong>EDRを持つにはDefenderスイート(旧E5 Security・月1,799円/人)等の追加が必要</strong>(→第4章)。したがって実際の比較軸は次の組合せになる。</p>
+
+<div class="tablewrap">
+<table>
+  <tr><th style="width:22%">シナリオ</th><th style="width:26%">エンドポイント保護</th><th style="width:22%">資産管理/MDM</th><th style="width:15%">定価年額(概算)</th><th style="width:15%">特徴</th></tr>
+  <tr><td><strong>S0 現行路線の更新</strong><br>(TrendAI Vision One移行)</td><td><span class="tag tag-tm">Trend</span>V1ES Essentials(EDR込)<br>参考 約1,658万円/年</td><td><span class="tag tag-op">OPTiM</span>Biz Premium継続<br>約1,764万円/年</td><td class="price">約3,422万円</td><td>現行体制の自然な更新。運用は現状延長</td></tr>
+  <tr><td><strong>S1 Microsoft統一</strong></td><td><span class="tag tag-ms">MS</span>E3+Defenderスイート(MDE P2ほか)<br>約3,238万円/年</td><td><span class="tag tag-ms">MS</span>Intune(E3内包・追加0円)<br>※機能ギャップあり(第7章)</td><td class="price">約3,238万円</td><td>EDR+ID保護+メール保護まで含めて現行維持とほぼ同水準の定価</td></tr>
+  <tr><td><strong>S2 CrowdStrike導入</strong></td><td><span class="tag tag-cs">CS</span>Falcon Enterprise(EDR+ハンティング)<br>定価 約4,162万円/年(実勢は要見積)</td><td><span class="tag tag-op">OPTiM</span>Biz Premium継続<br>約1,764万円/年</td><td class="price">約5,926万円<br><span class="small">(定価ベース)</span></td><td>EDR/MDRの実績・成熟度は最上位。資産管理費用は残る</td></tr>
+  <tr><td><strong>S3 E5フル統一</strong>(参考)</td><td colspan="2"><span class="tag tag-ms">MS</span>M365 E5へ更改(E3差額)。Defender全部+Purview+Security Copilot内包</td><td class="price">約5,666万円<br><span class="small">(E3からの差額)</span></td><td>セキュリティ以外(監査・分析等)も包含。別の意思決定</td></tr>
+</table>
+</div>
+<p class="src">金額の算定根拠・注意点(per userとper deviceの違い、サーバー・モバイル・MDR費用の別建て等)は第8章。CrowdStrikeの実勢は定価から相応の値引きがあるとする第三者調査があり(未検証)、<strong>定価比較でCrowdStrikeを不利に見せる意図はない</strong>。必ず見積で確認すること。</p>
+
+<h3>1-2. 技術面の要点(詳細は第5章)</h3>
+<ul>
+  <li><strong>CrowdStrikeとMicrosoftはいずれも世界最上位グループ</strong>。Gartner Magic Quadrant(EPP)では2024年版・2025年版とも両社(およびトレンドマイクロ)がLeader。Forrester WaveのXDR部門最新版(2026年6月)ではLeaderは<strong>Microsoft(戦略で最高評価)とCrowdStrike(現行製品力で最高評価)の2社のみ</strong>で、トレンドマイクロ(TrendAI)はLeader外。</li>
+  <li><strong>3社を同一の物差しで比較した最新の独立データは存在しない</strong>。MITRE ATT&CK評価はRound 6(2024)にCrowdStrikeが不参加、Round 7(2025)にMicrosoftが不参加のため直接比較不能。民間テスト(AV-Comparatives/SE Labs)ではCrowdStrikeとMicrosoftが僅差の高評価で、トレンドマイクロは2025〜26年の主要法人テストに不参加。</li>
+  <li>したがって「検出力の優劣」を公開データで断定することはできず、<strong>最終判断には自社環境でのPoC(検証)が必要と想定する</strong>(→第11章)。</li>
+</ul>
+
+<h3>1-3. 運用面の要点(詳細は第6章)</h3>
+<ul>
+  <li>EDRは導入後の<strong>アラート監視・対応運用が本丸</strong>。国内では「アラート過多・人材不足・24時間365日監視の自社構築困難」からMDR(監視委託)併用が実務の主流。</li>
+  <li>CrowdStrikeには純正MDR「Falcon Complete」(24時間365日・侵害保証付き・要見積)があり、Forrester MDR評価でLeader。<strong>Microsoft純正のDefender Experts MDRは現在英語のみ提供</strong>のため、Microsoft案では国内MDRベンダー(ソフトバンク・ラック等が対応)の併用が現実的と想定する。<strong>どちらの案でもMDR費用(要見積)が定価比較に上乗せされる</strong>。</li>
+</ul>
+
+<h3>1-4. 費用以外の判断ポイント</h3>
+<ul>
+  <li><strong>時間軸:</strong> 現行製品がApex One SaaS系の場合、<strong>2026年12月31日にサポート終了</strong>のため、CrowdStrike導入可否に関わらず年内に移行方針の決定が必要になる想定(→第2章)。今回のCrowdStrike検討自体が、このEOL(サポート終了)対応を契機としている可能性がある。</li>
+  <li><strong>既保有ライセンスの活用:</strong> 貴社はE3の対価の中でDefender for Endpoint P1・Intune・Entra ID P1の利用権を既に保有している。現行のウイルス対策・資産管理費用は、この既保有分と機能が一部重複している(→第4章・第7章)。</li>
+  <li><strong>資産管理のギャップ:</strong> Intune移行ではPC操作ログ・物品台帳・SaaS管理などOPTiM Biz Premium固有機能に代替不能領域がある。「Intuneで置換可能」と単純化すると内部統制上の機能穴が生じ得る(→第7章)。</li>
+  <li><strong>リスクの両論:</strong> CrowdStrikeには2024年7月の世界的障害(約850万台)の実績と、その後の再発防止・業績回復の実績が両方ある。Microsoftには国家支援型攻撃による侵害履歴(米政府審査会が「防止可能だった」と指摘)と、OS・ID・セキュリティを単一ベンダーへ集中させることへの賛否両論がある(→第9章)。</li>
+</ul>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section id="s2">
+<h2>2. 現行環境の整理と契約タイムライン</h2>
+
+<h3>2-1. 「ウイルスバスター」の正体 — 製品名の特定が最初の確認事項</h3>
+<p>トレンドマイクロの法人向けエンドポイント製品は複数系統あり、社内呼称「ウイルスバスター」だけでは製品を特定できない。<strong>1,000名超の企業の場合、最有力はウイルスバスター コーポレートエディション(Corp.)の後継「Trend Micro Apex One」系</strong>である(トレンドマイクロの旧移行案内は250ユーザー超をApex One、以下をVBBSSと区分)。</p>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:26%">製品</th><th style="width:18%">位置づけ</th><th style="width:34%">ライフサイクル状況(2026年8月時点)</th><th style="width:22%">EDR搭載</th></tr>
+  <tr><td>ウイルスバスター ビジネスセキュリティ(オンプレ)</td><td>SMB向け</td><td class="no">2024/3/31販売終了・<strong>2026/3/31サポート終了済み</strong>。現用ならば既にサポート切れ</td><td>なし</td></tr>
+  <tr><td>ウイルスバスター ビジネスセキュリティサービス(VBBSS)</td><td>SMB向けSaaS</td><td>継続(参考価格 約6,600円/台/年)。ダイレクトストア新規販売は一時停止中</td><td>なし(上位のWorry-Free XDRが別途)</td></tr>
+  <tr><td><strong>Apex One(オンプレ)</strong></td><td>エンタープライズ</td><td>新規販売終了の公表なし。<strong>正式なサポート終了日は公開情報で確認できず(未確認)</strong></td><td>Endpoint Sensor(追加ライセンス)</td></tr>
+  <tr><td><strong>Apex One SaaS</strong></td><td>エンタープライズ</td><td class="no">2024/3/29新規販売終了・<strong>2026/12/31サポート終了</strong>。後継はV1ESに一本化</td><td>with XDR(追加ライセンス)</td></tr>
+  <tr><td><strong>Trend Vision One Endpoint Security(V1ES)</strong></td><td>現行後継(SaaS専用)</td><td>現行製品。2026/4/15に法人ブランドが「TrendAI」へ改称(TrendAI Vision One / TrendAI Flex)。従来型TSSLライセンスは2026/3/31販売終了、クレジット制へ移行中</td><td>Core=オプション/Essentials・Pro=標準</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://success.trendmicro.com/ja-JP/solution/KA-0018471" target="_blank" rel="noopener">トレンドマイクロ サポートKB(ビジネスセキュリティEOS)</a> / <a href="https://success.trendmicro.com/ja-JP/solution/KA-0009810" target="_blank" rel="noopener">同(Apex One SaaS EOL案内)</a> / <a href="https://www.trendmicro.com/ja_jp/about/newsroom/press-releases/2026/pr-202600415-01.html" target="_blank" rel="noopener">トレンドマイクロ「TrendAI」ブランド発表(2026-04-15)</a> / <a href="https://www.networld.co.jp/product/trendmicro/pro_info/vision-one/" target="_blank" rel="noopener">ネットワールド V1ES製品ページ</a> / <a href="https://www.trendmicro.com/ja_jp/business/campaigns/corporate-edition-migration.html" target="_blank" rel="noopener">Corp.移行案内</a></p>
+
+<div class="warn">
+<strong>要確認(貴社の契約書・管理コンソールで確認すべき3点):</strong>
+<ol>
+  <li><strong>正確な製品名</strong>: Apex One オンプレ / Apex One SaaS / V1ES / VBBSS のどれか。管理コンソールのURL・画面名で判別できる。</li>
+  <li><strong>EDR機能の有無</strong>: Apex One系はEDR(Endpoint Sensor / with XDR)が追加ライセンス。<strong>もしEDRなしの構成なら、現行環境には侵入後の検知・対応能力がなく、CrowdStrike導入案とMicrosoft案の比較は「EDRの新規導入」という同じ土俵になる</strong>。</li>
+  <li><strong>契約更新月と残存期間</strong>: 移行スケジュールと二重払い期間を左右する。</li>
+</ol>
+</div>
+
+<h3>2-2. OPTiM Biz Premium の内容</h3>
+<p>「OPTiM Biz Premium」は2025年10月30日提供開始の統合パッケージで、<strong>月額980円/ID(税抜)</strong>。内訳は OPTiM Biz(MDM: モバイル1台+PC1台)+統合ダッシュボード+サスマネ(SaaS管理)+OPTiM Asset(物品管理・5物品)+ID+(SSO/アクセス制御)+Biz Remote(遠隔支援・2台)+AIRES(AIチャットボット)。なおMDM/PC管理単体の「OPTiM Biz」は単一プラン(Windows/macOS 500円/台/月、モバイル300円/台/月、税抜、初期費用45,000円/契約)+オプション課金で、「ベーシック/スタンダード/プレミアム」という段階プランは直販公式には存在しない(<strong>貴社契約が段階プラン名の場合は販売代理店・キャリアOEM固有の体系の可能性が高く、契約書での確認を推奨</strong>)。</p>
+<p>2026年4月発表(5月24日提供)のver.10.5で<strong>Windows操作ログ(ログオン/ログオフ・電源・Wi-Fi/Bluetooth接続・印刷、標準1年保管)が基本機能に標準搭載</strong>された。この操作ログはIntuneに相当機能がなく、置換検討時の主要ギャップとなる(→第7章)。</p>
+<p class="src">出典: <a href="https://www.optim.co.jp/newsdetail/20251030-pressrelease-01" target="_blank" rel="noopener">オプティム OPTiM Biz Premium提供開始(2025-10-30)</a> / <a href="https://www.optim.co.jp/optim-biz/resources/price/" target="_blank" rel="noopener">OPTiM Biz 料金(公式)</a> / <a href="https://www.optim.co.jp/newsdetail/20260423-pressrelease-01" target="_blank" rel="noopener">ver.10.5 操作ログ標準搭載(2026-04-23発表)</a> / <a href="https://www.optim.co.jp/newsdetail/20260122-pressrelease-01" target="_blank" rel="noopener">統合ダッシュボード発表(2026-01-22)</a></p>
+
+<h3>2-3. 意思決定の時間軸(逆算)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:20%">時期</th><th>イベント</th></tr>
+  <tr><td>2026/3/31(済)</td><td>トレンドマイクロ 従来型TSSLライセンス販売終了(SaaS製品)・ビジネスセキュリティ(オンプレ)サポート終了</td></tr>
+  <tr><td>2026/7/1(済)</td><td>Microsoft 365値上げ適用開始(E3 +8.3%・E5 +5.3%、既存契約は更新時から)</td></tr>
+  <tr><td>2026年Q3(進行中)</td><td>M365 E3/E5への機能追加展開(E3にリモートヘルプ・高度分析・Defender for Office P1等)→第4章</td></tr>
+  <tr><td class="no"><strong>2026/12/31</strong></td><td><strong>Apex One SaaS サポート終了</strong>。現行がこれに該当する場合、いずれにせよ年内の移行判断が必須</td></tr>
+  <tr><td>要確認</td><td>貴社のトレンドマイクロ契約・OPTiM契約の更新月/中途解約条件</td></tr>
+</table>
+</div>
+<p>「今更CrowdStrikeか」という印象については、<strong>トレンドマイクロ側のEOL・ライセンス制度変更(クレジット制移行)が2026年に集中しており、更新のタイミングでEDR強化提案(CrowdStrike等)が持ち込まれやすい時期である</strong>、という背景事情が整合的と想定する(貴社での検討経緯自体は未確認)。</p>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section id="s3">
+<h2>3. CrowdStrike Falcon — 製品体系・機能・価格</h2>
+
+<h3>3-1. 製品体系と米国定価(2026年8月31日確認)</h3>
+<p>CrowdStrike Falconはクラウドネイティブの<strong>単一軽量エージェント</strong>で提供されるプラットフォーム。米国公式サイトの公開定価は以下の4段構成(すべて<strong>デバイス単位・米ドル</strong>)。</p>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:20%">エディション</th><th style="width:18%">定価(年払い)</th><th style="width:42%">含まれるもの</th><th style="width:20%">備考</th></tr>
+  <tr><td>Falcon Go</td><td class="price">$59.99/台/年</td><td>NGAV(次世代AV)+デバイス制御+モバイル保護+Expressサポート</td><td><strong>購入上限100デバイス</strong>のため貴社規模は対象外</td></tr>
+  <tr><td>Falcon Pro</td><td class="price">$99.99/台/年</td><td>Go+ファイアウォール管理</td><td><strong>EDRなし</strong></td></tr>
+  <tr><td><strong>Falcon Enterprise</strong></td><td class="price">$184.99/台/年<br><span class="small">(月払い$19.99)</span></td><td>Pro+<strong>EDR</strong>+<strong>脅威インテリジェンス&ハンティング</strong></td><td>貴社規模でEDRを持つ場合の基準エディション</td></tr>
+  <tr><td>Falcon Complete<br>Next-Gen MDR</td><td class="price">要問い合わせ</td><td>24時間365日の専門家運用(MDR)+最大200万ドルの侵害保証。Identity Security/Next-Gen SIEM等をアドオン可</td><td>価格非公開</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.crowdstrike.com/en-us/pricing/" target="_blank" rel="noopener">CrowdStrike公式 Pricing</a> / <a href="https://www.crowdstrike.com/en-us/products/bundles/" target="_blank" rel="noopener">公式バンドル構成</a>(敵対的検証で実測確認)。旧「Falcon Elite」は現行公式価格ページに掲載なし(廃止の公式告知は未確認)。</p>
+<ul>
+  <li><strong>日本円定価は存在しない</strong>。日本語公式サイトも米ドル表示のみで、国内はマクニカ(取扱パートナー)・SB C&S・NRIセキュア(2013年から販売)・日立ソリューションズ・大塚商会等の<strong>代理店経由・個別見積販売</strong>が中心(小規模向けにはドル建てのオンライン直販導線もある)。日本法人はクラウドストライク合同会社(東京都港区)。</li>
+  <li><strong>Falcon Discover(資産可視化)・Exposure Management(脆弱性管理)・Identity Protection・Next-Gen SIEMは、公開定価のどのバンドルにも含まれず別途契約</strong>。年間契約額をモジュール間で再配分できる「Falcon Flex」ライセンスも普及している。</li>
+  <li>実勢価格の参考: 第三者価格調査には「1,000台規模のEnterpriseは典型値引き後約$159/台、アドオン・マネージドサービス込みの実勢$200〜400/台/年」という推計があるが、<strong>一次情報で裏付けできないため参考に留める(未検証)</strong>。<span class="src"><a href="https://costbench.com/software/endpoint-security/crowdstrike-falcon/" target="_blank" rel="noopener">CostBench(第三者調査)</a></span></li>
+</ul>
+
+<h3>3-2. 技術特性</h3>
+<ul>
+  <li><strong>対応OS:</strong> Windows(11/10、レガシー含む)・Windows Server・macOS(最新Tahoe 26対応)・Linux主要ディストリビューション・ChromeOS(エージェントレス)・iOS/Android(Falcon for Mobile)。<span class="src"><a href="https://www.dell.com/support/kbdoc/en-us/000177899/crowdstrike-falcon-sensor-system-requirements" target="_blank" rel="noopener">センサー要件(Dell KB)</a></span></li>
+  <li><strong>Defenderとの共存:</strong> Windows 10/11ではCrowdStrike等の非Microsoft AVを導入するとMicrosoft Defenderウイルス対策は自動で無効化(Defender for Endpointオンボード済み端末ではパッシブモード)される。Windows Serverは自動遷移せず手動設定(<code>ForceDefenderPassiveMode</code>)が必要。両方をアクティブにする構成は非推奨。<span class="src"><a href="https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-compatibility" target="_blank" rel="noopener">Microsoft Learn(2026-08-21更新)</a></span></li>
+  <li><strong>IT運用系機能(2025年に拡充):</strong> Falcon Discover(管理外資産の発見・アプリインベントリ)、Falcon Exposure Management(脆弱性管理・CAASM・ネットワークスキャン)、Falcon for IT(osqueryベースの資産照会+スクリプト自動化)。<strong>2025年9月にはFalcon for ITの「リスクベースパッチ適用」が正式発表され、パッチ管理領域にも公式参入済み</strong>(敵対的検証での訂正反映)。ただし<strong>モバイルMDM・ソフトウェア配布(汎用アプリ配布)・資産台帳(契約/ライセンス)管理は公式機能として確認できず、OPTiM Biz(MDM/資産管理)の代替とは位置づけられない</strong>。<span class="src"><a href="https://www.crowdstrike.com/en-us/platform/falcon-for-it/" target="_blank" rel="noopener">Falcon for IT公式</a> / <a href="https://ir.crowdstrike.com/news-releases/news-release-details/falcon-it-risk-based-patching-accelerates-cybersecurity-and-it" target="_blank" rel="noopener">Risk-based Patching発表</a> / <a href="https://www.crowdstrike.com/en-us/platform/exposure-management/" target="_blank" rel="noopener">Exposure Management公式</a></span></li>
+  <li><strong>2025〜2026年動向:</strong> Charlotte AIを中核とする7種のAIエージェント(Agentic Security Workforce)とAgentic SOAR、Next-Gen SIEMの急成長(ARR 6億ドル超・2025年Onum買収・IDC MarketScape SIEM 2026でLeader)。<span class="src"><a href="https://www.crowdstrike.com/en-us/press-releases/crowdstrike-unleashes-agentic-security-workforce-to-transform-security-operations/" target="_blank" rel="noopener">CrowdStrikeプレスリリース</a></span></li>
+</ul>
+
+<div class="note">
+<strong>比較上の含意:</strong> CrowdStrike案の実体は「<strong>EDR/脅威ハンティング(+必要ならMDR)の専業最上位を、資産管理は現行OPTiM継続のまま追加する</strong>」構成である。セキュリティ機能の水準は高いが、ライセンス費用はトレンドマイクロ解約分を除いてもOPTiM費用が丸ごと残る点が、Microsoft統一案との構造的な違いになる(→第8章)。
+</div>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section id="s4">
+<h2>4. Microsoftセキュリティスタック — 機能・内包関係・価格</h2>
+
+<h3>4-1. 最重要の前提: E3で既に持っているもの</h3>
+<p>貴社が支払済みのMicrosoft 365 E3(定価5,847円/人/月)には、次のセキュリティ/管理機能が<strong>追加費用なしで含まれている</strong>(公式サービス記述で確認)。</p>
+<ul>
+  <li><strong>Defender for Endpoint P1(MDE P1):</strong> 次世代AV(NGAV)、攻撃面の減少(ASRルール・ランサムウェア対策の制御されたフォルダーアクセス)、<strong>デバイス制御(USB等の細粒度制御)</strong>、<strong>Webコンテンツフィルタリング(カテゴリ単位ブロック)</strong>、ネットワーク保護、手動対応アクション、Defenderポータルでの一元管理。<strong>ただしEDR(侵入後の検知・調査・対応)は含まれない</strong>。</li>
+  <li><strong>Intune Plan 1:</strong> MDM/MAM(→第7章)。</li>
+  <li><strong>Entra ID P1:</strong> 条件付きアクセス等。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-plan-1" target="_blank" rel="noopener">Microsoft Learn: Defender for Endpoint Plan 1概要</a> / <a href="https://learn.microsoft.com/en-us/office365/servicedescriptions/microsoft-365-service-descriptions/microsoft-365-tenantlevel-services-licensing-guidance/microsoft-defender-service-description" target="_blank" rel="noopener">Microsoft Defenderサービス記述(ライセンス内包の公式一覧)</a> / <a href="https://learn.microsoft.com/en-us/intune/fundamentals/licensing" target="_blank" rel="noopener">Intuneライセンス</a></p>
+<div class="warn"><strong>含意:</strong> 現行のトレンドマイクロ製品が「EPP(ウイルス対策)のみ・EDRなし」の構成である場合、その機能の大半はE3内のMDE P1と重複している。一方、E3のままでは<strong>EDRが存在しない</strong>ため、「EDRを持つ」こと自体が目的なら、Microsoft案でも下記の追加が必要になる。</div>
+
+<h3>4-2. EDRを持つ場合の追加: Defenderスイート(旧E5 Security)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:30%">項目</th><th>内容</th></tr>
+  <tr><td>名称</td><td><strong>Microsoft Defenderスイート</strong>(2025年10月1日に「Microsoft 365 E5 Security」から改称。機能・価格は不変)</td></tr>
+  <tr><td>定価</td><td class="price">1,799円/ユーザー/月($12.00・年払い・税抜)</td></tr>
+  <tr><td>前提</td><td>Microsoft 365 E3(またはOffice 365 E3+EMS E3)の保有 → <strong>貴社は条件を満たす</strong></td></tr>
+  <tr><td>含まれるもの</td><td><strong>Defender for Endpoint P2</strong>(EDR)+<strong>Defender for Office 365 P2</strong>(メール保護強化)+<strong>Defender for Identity</strong>(AD攻撃検知)+<strong>Defender for Cloud Apps</strong>(SaaS利用可視化/CASB)+<strong>Entra ID P2</strong>(リスクベース条件付きアクセス/PIM)</td></tr>
+</table>
+</div>
+<p><strong>MDE P2でP1に追加される機能:</strong> EDR、自動調査と修復(AIR)、脆弱性管理コア機能、脅威分析、サンドボックス(詳細分析)、Advanced Hunting(生データ30日へのクエリ)、Defender Experts(MDR)利用資格。2026年時点では自動攻撃中断・predictive shielding(予測シールド)等の自律的保護もP2側で拡充されている。</p>
+<p class="src">出典: <a href="https://www.microsoft.com/ja-jp/security/pricing/enterprise/security-suites" target="_blank" rel="noopener">Microsoft公式 セキュリティスイート価格(ja-jp)</a> / <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2025-october" target="_blank" rel="noopener">改称の公式アナウンス(Partner Center 2025-10)</a> / <a href="https://learn.microsoft.com/en-us/office365/servicedescriptions/microsoft-365-service-descriptions/microsoft-365-tenantlevel-services-licensing-guidance/microsoft-defender-service-description" target="_blank" rel="noopener">Defenderサービス記述</a> / <a href="https://learn.microsoft.com/en-us/defender-xdr/microsoft-365-defender" target="_blank" rel="noopener">Defender XDR概要</a></p>
+
+<h3>4-3. その他の価格部品(日本円定価・2026年8月31日確認)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:34%">製品</th><th style="width:20%">定価(税抜/月)</th><th>備考</th></tr>
+  <tr><td>Microsoft 365 E3 / E5 / E7</td><td class="price">5,847円 / 8,995円 / 14,842円</td><td>2026/7/1値上げ適用後(E3 $36→$39、E5 $57→$60。既存契約は更新時から)</td></tr>
+  <tr><td>Defenderスイート / Purviewスイート</td><td class="price">各1,799円</td><td>E3前提のアドオン</td></tr>
+  <tr><td>Defender for Endpoint P1 / P2 単体</td><td>公式定価の公開なし</td><td>参考: P1=$3.00 / P2=$5.20(第三者・CSP価格。国内CSP参考 P1約471円/P2約818円、値はばらつく)</td></tr>
+  <tr><td>Defender脆弱性管理(MDVM)アドオン</td><td class="price">299円</td><td>MDE P2前提。ベースライン評価・脆弱アプリブロック・HW/FW評価等を追加</td></tr>
+  <tr><td>Defender for Business</td><td class="price">449円</td><td><strong>300ユーザー以下限定</strong>のため貴社は対象外(参考)</td></tr>
+  <tr><td>Intune Plan 2 / リモートヘルプ / 高度分析</td><td class="price">599円 / 524円 / 749円</td><td>2026年Q3からE3/E5への内包が進行中(下記)</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.microsoft.com/ja-jp/microsoft-365/enterprise/microsoft365-plans-and-pricing" target="_blank" rel="noopener">Microsoft 365 Enterprise価格(公式ja-jp)</a> / <a href="https://www.microsoft.com/ja-jp/security/microsoft-defender-pricing" target="_blank" rel="noopener">Defender価格(公式ja-jp)</a> / <a href="https://www.microsoft.com/ja-jp/security/business/threat-protection/microsoft-defender-vulnerability-management-pricing" target="_blank" rel="noopener">MDVM価格(公式)</a> / <a href="https://www.microsoft.com/ja-jp/security/business/microsoft-intune-pricing" target="_blank" rel="noopener">Intune価格(公式)</a> / <a href="https://www.microsoft.com/en-us/licensing/news/2026-m365-packaging-pricing-updates-faq" target="_blank" rel="noopener">2026年価格改定 公式FAQ</a></p>
+
+<h3>4-4. 2026年の重要な追加・変更(費用比較に影響)</h3>
+<ul>
+  <li><strong>2026/7/1値上げと同時のE3/E5機能追加(2026年Q3中に展開):</strong> E3にDefender for Office 365 P1・リモートヘルプ・Intune高度分析・Intune Plan 2機能が、E5にはさらにEPM・クラウドPKI・Enterprise App Managementが追加される。<strong>リモートヘルプの内包はOPTiM Biz Remote(遠隔支援)の代替候補になる</strong>(→第7章)。</li>
+  <li><strong>Security CopilotのE5/E7内包(2025/11/18〜):</strong> 有償1,000ライセンスあたり月400 SCUを追加費用なしで内包(上限10,000 SCU/月)。<strong>E3+Defenderスイート構成は内包対象外</strong>で、利用する場合はプロビジョンドSCU $4/時+超過$6/時の従量課金。E5フル統一(S3)とE3+Defenderスイート(S1)の違いの一つ。</li>
+  <li><strong>Defender Experts for XDR→「Defender Experts MDR」へ改称(Plan 1/2制)</strong>: →第6章。</li>
+  <li><strong>Microsoft Sentinel:</strong> Analyticsティア+低コストのデータレイクティアの二層課金。Azureポータル体験は2027/3/31までにDefenderポータルへ統合。ログ基盤まで統一する場合の将来オプション(本書の費用試算には含めない)。</li>
+</ul>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion" target="_blank" rel="noopener">Security Copilot E5/E7内包(Learn)</a> / <a href="https://www.microsoft.com/en-us/security/pricing/microsoft-security-copilot/" target="_blank" rel="noopener">Security Copilot価格</a> / <a href="https://learn.microsoft.com/en-us/azure/sentinel/billing" target="_blank" rel="noopener">Sentinel課金</a> / <a href="https://www.microsoft.com/en-us/licensing/news/2026-m365-packaging-pricing-updates-faq" target="_blank" rel="noopener">2026改定FAQ(機能追加)</a></p>
+
+<h3>4-5. エコシステム連携(Microsoft案の技術的な強み)</h3>
+<ul>
+  <li><strong>条件付きアクセス連携:</strong> MDEが判定したデバイス脅威レベルをIntuneコンプライアンスポリシーに反映し、Entra条件付きアクセスで「非準拠端末は業務データにアクセス不可」を自動化できる(Intune登録デバイスが前提)。感染疑い端末の自動封じ込めがID基盤と直結する点は、単一ベンダー構成ならではの実装。<span class="src"><a href="https://learn.microsoft.com/en-us/defender-endpoint/configure-conditional-access" target="_blank" rel="noopener">Learn: MDE条件付きアクセス構成</a></span></li>
+  <li><strong>Defender XDRの統合インシデント:</strong> エンドポイント・メール・ID・SaaSの信号を1つのインシデントに自動相関し、自動攻撃中断(進行中攻撃の自動封じ込め)を提供。CrowdStrike案でメール保護(現行トレンド or Defender for Office)とEDRが別ベンダーになる場合、この相関は自前運用またはSIEMで作り込むことになる。</li>
+</ul>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section id="s5">
+<h2>5. 第三者評価の比較(MITRE/Gartner/Forrester/民間テスト機関)</h2>
+
+<div class="danger">
+<strong>読み方の大前提:</strong> 2024〜2026年に<strong>CrowdStrike・Microsoft・トレンドマイクロの3社を同一条件で直接比較した独立データは存在しない</strong>。MITRE評価は参加ベンダーが揃わず、民間テストはトレンドマイクロが不参加。またMITREは「評価はランキングではない」と公式に明言しており、各社の「100%検出」等の発表はベンダー自身による切り取りである(Forresterの主席アナリストAllie Mellen氏は複数ベンダーの100%主張について「結果の都合の良い切り取り・実運用では非現実的な設定の可能性」を指摘)。
+</div>
+
+<h3>5-1. MITRE ATT&CK Evaluations(Enterprise)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:22%">ラウンド</th><th style="width:26%">シナリオ</th><th style="width:17%">CrowdStrike</th><th style="width:17%">Microsoft</th><th style="width:18%">トレンドマイクロ</th></tr>
+  <tr><td><strong>Round 6</strong><br>2024/12/11公表・19社</td><td>ランサムウェア(Cl0p/LockBit)+北朝鮮系macOS攻撃。誤検知計測を初導入</td><td class="no">不参加<br><span class="small">(2024/7障害直後・理由の公式声明なし)</span></td><td class="yes">参加<br><span class="small"><span class="tag tag-vendor">ベンダー発表</span>「全段階100%検出・誤検知ゼロ」</span></td><td class="yes">参加<br><span class="small">防御シナリオ70%ブロックと自社説明</span></td></tr>
+  <tr><td><strong>Round 7</strong><br>2025/12/10公表・11社</td><td>Scattered Spider(初のクラウド攻撃)+Mustang Panda</td><td class="yes">参加<br><span class="small"><span class="tag tag-vendor">ベンダー発表</span>「100%検出・100%防御・誤検知ゼロ」</span></td><td class="no">不参加<br><span class="small">(Palo Alto・SentinelOneと共に「リソース負担」を理由に撤退と報道)</span></td><td class="yes">参加<br><span class="small">数値は未公表(定性的発表のみ)</span></td></tr>
+</table>
+</div>
+<ul>
+  <li>両ラウンドに参加したのはトレンドマイクロのみ。Round 7の誤検知テストで良性活動を誤ブロックしたのはCybereason/Cynet/Sophosの3社のみで、<strong>参加したCrowdStrike・トレンドマイクロは良性活動をブロックしなかった</strong>(Forrester分析)。</li>
+</ul>
+<p class="src">出典: <a href="https://cyberscoop.com/mitre-attack-evaluations-ransomware-macos/" target="_blank" rel="noopener">CyberScoop(Round 6)</a> / <a href="https://www.securityweek.com/mitre-posts-results-of-2025-attck-enterprise-evaluations/" target="_blank" rel="noopener">SecurityWeek(Round 7・MITRE/Forresterコメント)</a> / <a href="https://www.forrester.com/blogs/mitre-attck-evaluations-return-more-coverage-more-nuance/" target="_blank" rel="noopener">Forresterブログ</a> / <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-achieves-100-detection-and-100-protection-most" target="_blank" rel="noopener">CrowdStrike発表(ベンダー)</a> / <a href="https://www.microsoft.com/en-us/security/blog/2024/12/11/microsoft-defender-xdr-demonstrates-100-detection-coverage-across-all-cyberattack-stages-in-the-2024-mitre-attck-evaluations-enterprise/" target="_blank" rel="noopener">Microsoft発表(ベンダー)</a></p>
+
+<h3>5-2. アナリスト評価(Gartner / Forrester)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:30%">評価</th><th style="width:22%">CrowdStrike</th><th style="width:22%">Microsoft</th><th style="width:26%">トレンドマイクロ</th></tr>
+  <tr><td>Gartner MQ EPP 2024年版(2024/9/23)</td><td class="yes">Leader</td><td class="yes">Leader</td><td class="yes">Leader</td></tr>
+  <tr><td>Gartner MQ EPP 2025年版(2025/7/14)<br><span class="small">Leaderは6社(CS/MS/SentinelOne/Palo Alto/Sophos/Trend)</span></td><td class="yes">Leader<br><span class="small">6回連続。ベンダー発表では「Vision最右・Execute最高を3回連続」</span></td><td class="yes">Leader</td><td class="yes">Leader<br><span class="small">(ベンダー発表で20回連続)</span></td></tr>
+  <tr><td>Gartner MQ EPP 2026年版(2026/5/26公表)</td><td colspan="2" class="maybe">両社のポジションは公開情報で個別未確認</td><td class="yes">Leader(ベンダー発表で21回連続)</td></tr>
+  <tr><td>Forrester Wave: XDR Platforms Q2 2026(2026/6・7社評価)</td><td class="yes"><strong>Leader</strong>(Current Offering=現行製品力で最高)</td><td class="yes"><strong>Leader</strong>(Strategy=戦略で最高)</td><td class="no">Leader外(評価対象には含まれる。Q2 2024版でもStrong Performer)</td></tr>
+  <tr><td>Forrester Wave: MDR Services Q1 2025</td><td class="yes">Leader(Strategy最高と自社発表)</td><td class="maybe">評価有無を含め未確認</td><td class="maybe">評価有無を含め未確認</td></tr>
+  <tr><td>Forrester Wave: Endpoint Security Q4 2023(このカテゴリの最新版)</td><td class="yes">Leader(Current Offering全社最高)</td><td class="yes">Leader</td><td class="yes">Leader</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.microsoft.com/en-us/security/blog/2025/07/16/microsoft-is-named-a-leader-in-the-2025-gartner-magic-quadrant-for-endpoint-protection-platforms/" target="_blank" rel="noopener">Microsoftブログ(MQ 2025)</a> / <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-named-leader-2025-gartnerr-magic-quadranttm-endpoint" target="_blank" rel="noopener">CrowdStrike発表(MQ 2025)</a> / <a href="https://newsroom.trendmicro.com/2025-07-17-Trend-Micro-Celebrates-20th-Consecutive-Recognition-as-a-Leader-in-Gartner-R-Magic-Quadrant-TM-Endpoint-Protection-Platforms" target="_blank" rel="noopener">Trend発表(MQ 2025)</a> / <a href="https://www.morningstar.com/news/business-wire/20260527372319/bitdefender-is-named-a-visionary-in-2026-gartner-magic-quadrant-for-endpoint-protection" target="_blank" rel="noopener">MQ 2026版の存在(Bitdefender発表)</a> / <a href="https://redmondmag.com/articles/2026/06/29/microsoft-crowdstrike-lead-forrester-xdr-wave.aspx" target="_blank" rel="noopener">Redmondmag(Forrester XDR Q2 2026)</a> / <a href="https://www.crowdstrike.com/en-us/blog/crowdstrike-leader-forrester-wave-mdr-services-q1-2025/" target="_blank" rel="noopener">CrowdStrike発表(MDR Wave)</a></p>
+
+<h3>5-3. 民間テスト機関(2025〜2026年の法人テスト)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:32%">テスト</th><th style="width:22%">CrowdStrike</th><th style="width:22%">Microsoft</th><th style="width:24%">トレンドマイクロ</th></tr>
+  <tr><td>AV-Comparatives Business Security Test H1 2026(16製品・2026/7公表)</td><td>Real-World Protection 98.5%/Malware 99.7%</td><td>Real-World Protection 98.8%/Malware 99.3%</td><td class="no">不参加</td></tr>
+  <tr><td>AV-Comparatives EPR Test 2025(APT型50シナリオ・2025/9公表)</td><td class="yes">認証取得(10社の一つ)</td><td class="no">参加者リストに含まれず(参加確認できず)</td><td class="no">不参加</td></tr>
+  <tr><td>SE Labs Enterprise Endpoint Q4 2025(9製品・2025/12公表)</td><td class="yes">AAA・Protection Accuracy 100%</td><td class="yes">AAA・Protection Accuracy 100%</td><td class="no">不参加</td></tr>
+  <tr><td>AV-TEST 法人向けWindows 2026年5-6月ラウンド(16製品)</td><td class="no">不参加</td><td class="maybe">TOP PRODUCT外・通常認証(確度中)</td><td class="no">不参加</td></tr>
+  <tr><td>AV-TEST Awards 2025(2026/3発表)</td><td>法人Windows系の受賞なし(法人向けBest MacOS Securityを受賞)</td><td>法人Windows系の受賞なし</td><td>受賞なし</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://av-comparatives.org/tests/business-security-test-2026-march-june/" target="_blank" rel="noopener">AV-Comparatives H1 2026</a> / <a href="https://av-comparatives.org/tests/endpoint-prevention-response-epr-test-2025/" target="_blank" rel="noopener">AV-Comparatives EPR 2025</a> / <a href="https://selabs.uk/news/se-labs-q4-2025-evaluations-put-endpoint-security-products-to-the-test-across-the-full-attack-chain/" target="_blank" rel="noopener">SE Labs Q4 2025</a> / <a href="https://www.av-test.org/en/news/av-test-awards-2025-celebrating-the-very-best-of-it-security-products/" target="_blank" rel="noopener">AV-TEST Awards 2025</a></p>
+
+<h3>5-4. 第三者評価から言えること・言えないこと</h3>
+<ul>
+  <li><strong>言えること:</strong> CrowdStrikeとMicrosoftはアナリスト評価・民間テストの双方で世界最上位グループにあり、僅差である。XDR(統合検知)の最新評価ではこの2社だけがLeaderで、純粋な現行製品力ではCrowdStrike、戦略・統合力ではMicrosoftが最高評価。トレンドマイクロは独立テストへの参加が減っており、最新の比較材料が乏しい。</li>
+  <li><strong>言えないこと:</strong> 「CrowdStrikeの方が検出力が高い(または低い)」という定量的な断定。公開データでは決着がつかないため、検出力を選定理由の中心に置くなら自社PoCでの確認が必要と想定する(→第11章)。</li>
+</ul>
+</section>
+
+<!-- ===================== 6 ===================== -->
+<section id="s6">
+<h2>6. 運用・MDR(監視サービス)の比較</h2>
+
+<h3>6-1. EDR運用の実態 — 「入れて終わり」にならない</h3>
+<ul>
+  <li>国内の解説(NTTセキュリティ・ジャパン等)はEDR導入後の課題として<strong>①大量アラート(過検知含む)の分析負荷、②専門人材の採用・育成困難、③攻撃は夜間休日を問わないため24時間365日監視が理想だが自社構築は非現実的、④EDRのカバー範囲はエンドポイントに限定</strong>、の4点を共通して挙げる。JIPDEC調査(2025)ではEDR/NGAV導入率38.3%。</li>
+  <li>NRIセキュアの日米豪調査では<strong>日本企業の約9割がセキュリティ人材不足と回答</strong>(米豪は約1割)。</li>
+  <li>公開事例: 建設業の先行企業事例(公開情報)では、東証プライム上場の熊谷組が「従来AVの監視が平日8:30〜17:30に限られ夜間休日が空白」であることを理由に、約5,000台へFalcon Complete(MDR)を導入している(2025年6月発表)。<strong>1,000台超規模でMDRなしの自社運用を成立させた公開事例は今回の調査では確認できなかった</strong>。</li>
+</ul>
+<p class="src">出典: <a href="https://jp.security.ntt/insights_resources/security_magazine/what-is-edr/" target="_blank" rel="noopener">NTTセキュリティ・ジャパン EDR解説</a> / <a href="https://www.nri-secure.co.jp/news/2022/0208" target="_blank" rel="noopener">NRIセキュア 日米豪調査</a> / <a href="https://www.crowdstrike.com/ja-jp/press-releases/kumagai-gumi-deploys-crowdstrike-falcon-complete-next-gen-mdr-to-combat-advanced-threats/" target="_blank" rel="noopener">熊谷組事例(CrowdStrike公式プレス)</a></p>
+
+<h3>6-2. 純正MDRの比較</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:24%">項目</th><th style="width:38%"><span class="tag tag-cs">CS</span>Falcon Complete Next-Gen MDR</th><th style="width:38%"><span class="tag tag-ms">MS</span>Defender Experts MDR(旧Defender Experts for XDR)</th></tr>
+  <tr><td>内容</td><td>24時間365日の専門家による監視・調査・<strong>対処代行(検知から根絶まで)</strong>+脅威ハンティング。<strong>最大200万ドルの侵害保証</strong>付帯</td><td>24時間体制のインシデントのトリアージ・調査・対応+脅威ハンティング(Defender Experts Hunting内蔵)。「SOCの代替ではなく補強」と公式に位置づけ</td></tr>
+  <tr><td>価格</td><td class="no">非公開(要見積)</td><td class="no">非公開(Microsoft営業経由・要見積)</td></tr>
+  <tr><td>前提</td><td>Falconバンドル契約</td><td>MDE P2等のDefenderワークロード1つ以上をアクティブ展開(=Defenderスイート等が前提)。Plan 2はSentinel必須・最低1,500席</td></tr>
+  <tr><td>日本語対応</td><td class="maybe">日本語UI・国内販売体制はあるが、<strong>SOC対応の日本語範囲は一次情報で確認できず(未確認)</strong></td><td class="no"><strong>提供言語は現在英語のみ</strong>と公式ドキュメントに明記(提供地域としては日本を含む世界の商用クラウド)</td></tr>
+  <tr><td>第三者評価</td><td>Forrester Wave MDR Q1 2025でLeader</td><td>MDR Waveでの評価有無は未確認</td></tr>
+  <tr><td>対象範囲の注意</td><td>—</td><td>対象はWindows/Linux/macOSの重大度高・中インシデント。iOS/Android・DLP・カスタム検出は対象外。侵害発生時のIR(インシデント対応)業務は別サービス</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.crowdstrike.com/ja-jp/services/falcon-complete-next-gen-mdr/" target="_blank" rel="noopener">Falcon Complete公式(日本語)</a> / <a href="https://learn.microsoft.com/en-us/defender-xdr/defender-experts/defender-experts-mdr-overview" target="_blank" rel="noopener">Defender Experts MDR概要(Learn)</a> / <a href="https://learn.microsoft.com/en-us/defender-xdr/defender-experts/defender-experts-mdr-prerequisites" target="_blank" rel="noopener">同・前提条件(英語のみ提供の明記)</a></p>
+
+<h3>6-3. 国内MDRベンダーの対応状況(価格はほぼ全社が個別見積)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:26%">事業者</th><th style="width:20%">CrowdStrike対応</th><th style="width:20%">Microsoft Defender対応</th><th>備考</th></tr>
+  <tr><td>NRIセキュア</td><td class="yes">○(2018年〜・端末100台以上・応相談)</td><td>—(要確認)</td><td>2026/8からFalcon Next-Gen SIEM監視も追加</td></tr>
+  <tr><td>ラック(JSOC)</td><td class="yes">○(2024/8〜)</td><td class="yes">○(2024/10〜。Trend Vision Oneも同時対応)</td><td>24時間365日・アナリスト手動隔離・過検知抑止</td></tr>
+  <tr><td>ソフトバンク(旧SBテクノロジー)</td><td class="yes">○(MSS for EDR)</td><td class="yes">○(<strong>日本語でアラート通知</strong>と明記)</td><td>SBTは2026/4/1にソフトバンクへ統合</td></tr>
+  <tr><td>マクニカ</td><td class="yes">○(監視運用支援)</td><td>—(要確認)</td><td>CrowdStrike国内取扱パートナー(日本語窓口: 平日9-17時)</td></tr>
+  <tr><td>大塚商会</td><td class="yes">○(MDRサービス for CrowdStrike・初期費用不要)</td><td>△(Defender for Business向け月350円/人はSMB向けでMDE P2非対象)</td><td>—</td></tr>
+  <tr><td>日立ソリューションズ</td><td class="yes">○</td><td>—(要確認)</td><td>—</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.nri-secure.co.jp/service/mss/edr" target="_blank" rel="noopener">NRIセキュア マネージドEDR</a> / <a href="https://www.lac.co.jp/news/2024/07/01_press_01.html" target="_blank" rel="noopener">ラック プレスリリース</a> / <a href="https://www.softbank.jp/biz/services/security/sbmss/microsoft-defender-for-endpoint/" target="_blank" rel="noopener">ソフトバンクMSS(MDE)</a> / <a href="https://www.otsuka-shokai.co.jp/products/security/pc-tablet/anti-virus/mdr-for-crowdstrike.html" target="_blank" rel="noopener">大塚商会 MDR for CrowdStrike</a> / <a href="https://www.hitachi-solutions.co.jp/security/sp/solution/task/mdr_crowdstrike.html" target="_blank" rel="noopener">日立ソリューションズ</a></p>
+<div class="note"><strong>観察:</strong> 国内MDR市場は<strong>CrowdStrike対応の方が層が厚く歴史も長い</strong>(NRIセキュアは2018年から)。一方Microsoft Defender対応も2024年以降に主要各社(ラック・ソフトバンク等)が揃い、日本語対応のMDR委託はどちらの製品でも成立する状況にある。いずれもMDR費用は個別見積のため、<strong>両案でMDR込みの見積を取り、総額で比較するのが良いと想定する</strong>。</div>
+
+<h3>6-4. 自社運用する場合の省力化機能</h3>
+<ul>
+  <li><span class="tag tag-ms">MS</span><strong>自動調査と修復(AIR)・自動攻撃中断:</strong> アラート起点の自動調査でファイル検疫・プロセス停止・デバイス分離等を自動または承認制で実行。MDR無しの運用負荷を下げる主要機能としてMicrosoftが公式に位置づけ。<span class="src"><a href="https://learn.microsoft.com/ja-jp/defender-xdr/m365d-autoir" target="_blank" rel="noopener">Learn: 自動調査と対応</a></span></li>
+  <li><span class="tag tag-cs">CS</span><strong>Charlotte AI(エージェント型トリアージ):</strong> 検知トリアージ・対応・ハンティング等を担うAIエージェント群を2026年に発表。単体価格・課金単位は未確認。</li>
+</ul>
+
+<h3>6-5. 移行(AV入替)の手順と期間感</h3>
+<ul>
+  <li><strong>Microsoft公式の移行3フェーズ:</strong> ①準備(ライセンス・プロキシ・ベースライン)→②セットアップ(既存AVをアクティブのまま<strong>Defenderウイルス対策をパッシブモードで並行稼働</strong>・相互除外設定)→③オンボード(MDEオンボード→検出テスト→検証後に旧AVアンインストール)。<span class="src"><a href="https://learn.microsoft.com/ja-jp/defender-endpoint/switch-to-mde-overview" target="_blank" rel="noopener">Learn: 非Microsoft製品からの移行</a></span></li>
+  <li><strong>CrowdStrikeへの移行:</strong> 逆方向も同構造(Falcon導入→Defender AVが自動でパッシブ/無効化、Windows Serverのみ手動設定→旧AVアンインストール)。</li>
+  <li><strong>期間の目安(国内ベンダー解説記事ベース・標準は存在しない):</strong> NRIセキュアは「レガシーAV併存のままEDRを検知モードで約1カ月動作検証→段階的に防御モード化」の3ステップを推奨。エムオーテックスの解説では要件定義から運用開始まで2〜3カ月程度が一例とされる。<strong>いずれもベンダーブログの目安であり、貴社規模の実工数は移行支援ベンダーの見積で確認が必要</strong>。<span class="src"><a href="https://www.nri-secure.co.jp/blog/legacyav-to-edr" target="_blank" rel="noopener">NRIセキュア: EDR移行ステップ</a> / <a href="https://www.lanscope.jp/blogs/cyber_attack_cpcp_blog/20250605_27565/" target="_blank" rel="noopener">LANSCOPEブログ</a></span></li>
+</ul>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section id="s7">
+<h2>7. 資産管理の比較 — OPTiM Biz Premium vs Intune</h2>
+
+<h3>7-1. 機能対応表(公式ドキュメントで確認できた範囲)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:24%">機能領域</th><th style="width:26%"><span class="tag tag-op">OPTiM</span>OPTiM Biz Premium</th><th style="width:28%"><span class="tag tag-ms">MS</span>Intune(E3内包)+関連サービス</th><th style="width:22%">代替可否の見立て</th></tr>
+  <tr><td>ハードウェア/ソフトウェアインベントリ</td><td>○(アプリ情報取得・条件レポート)</td><td>○(HW多項目・検出アプリ7日ごと/会社所有Win32は24時間ごと・CSV出力)</td><td class="yes">代替可</td></tr>
+  <tr><td>アプリ配布</td><td>○(一括配信・サイレント)</td><td>○(Win32/.intunewin最大30GB・MSI/ストア/M365 Apps・必須アプリ24時間以内適用)</td><td class="yes">代替可</td></tr>
+  <tr><td>USB・外部記憶制御</td><td>○(利用禁止設定)</td><td>○(Intuneポリシー+<strong>MDE P1のデバイス制御</strong>で種別×読み書き単位の細粒度制御・証跡)</td><td class="yes">代替可(むしろ強化)</td></tr>
+  <tr><td>Webフィルタリング</td><td>オプション(i-FILTER連携・別料金)</td><td>○(<strong>MDE P1のWebコンテンツフィルタリング</strong>・E3内で追加費用なし)</td><td class="yes">代替可(カテゴリ粒度は要比較)</td></tr>
+  <tr><td>リモートロック/ワイプ</td><td>○</td><td>○(リモートアクション)</td><td class="yes">代替可</td></tr>
+  <tr><td>コンプライアンス制御</td><td>—(相当機能なし)</td><td>○(コンプライアンスポリシー+条件付きアクセスで非準拠端末を遮断)</td><td class="yes">Intune優位</td></tr>
+  <tr><td>キッティング/ゼロタッチ展開</td><td>キッティングサービス(有償オプション)</td><td>○(Windows Autopilot・Entra自動参加・MDM自動登録)</td><td class="yes">Intune優位</td></tr>
+  <tr><td><strong>PC操作ログ</strong>(ログオン・電源・印刷・Wi-Fi/BT、1年保管)</td><td class="yes">○(ver.10.5で標準搭載・2026/5/24提供)</td><td class="no"><strong>相当機能なし</strong>(Intune監査ログは管理者操作の記録のみ)</td><td class="no"><strong>ギャップ</strong>(下記7-2)</td></tr>
+  <tr><td>位置情報の履歴管理</td><td>○(取得・履歴確認)</td><td>△(単発取得のみ・24時間で削除・履歴なし)</td><td class="no">ギャップ(紛失対応は単発検索で可)</td></tr>
+  <tr><td>物品管理(非IT資産台帳)</td><td>○(OPTiM Asset・5物品/ID)</td><td class="no">相当機能なし</td><td class="no">ギャップ</td></tr>
+  <tr><td>ソフトウェアライセンス台帳(保有数管理)</td><td>○(Officeライセンス数集計等)</td><td class="no">相当機能なし(インストール数の集計のみ)</td><td class="no">ギャップ</td></tr>
+  <tr><td>SaaS利用管理</td><td>○(サスマネ: 退職者アカウント削除漏れ・未稼働検知等)</td><td>△(Defenderスイート内のDefender for Cloud AppsでシャドーIT可視化は可。契約・コスト管理観点は別物)</td><td class="maybe">部分代替(要検証)</td></tr>
+  <tr><td>ID管理(SSO/アクセス制御)</td><td>○(ID+)</td><td>○(<strong>Entra ID</strong>: E3でP1保有済み・Defenderスイート追加でP2)</td><td class="yes">代替可(むしろ本命)</td></tr>
+  <tr><td>遠隔支援(リモート操作)</td><td>○(Biz Remote・2台/ID)</td><td>○(<strong>リモートヘルプが2026年Q3からE3に内包</strong>)</td><td class="yes">代替可(内包展開後)</td></tr>
+  <tr><td>モバイルMDM(iOS/Android)</td><td>○(主力領域)</td><td>○(Intuneの標準領域。ただし<strong>移行時はABM/Android Enterpriseの再登録が必要になり得る</strong>→第11章)</td><td class="maybe">代替可(移行工数が論点)</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.optim.co.jp/optim-biz/solutions/windows/" target="_blank" rel="noopener">OPTiM Biz Windows端末管理(公式)</a> / <a href="https://learn.microsoft.com/ja-jp/intune/device-management/inventory-and-status/device-details" target="_blank" rel="noopener">Learn: デバイス詳細</a> / <a href="https://learn.microsoft.com/ja-jp/intune/app-management/discovered-apps" target="_blank" rel="noopener">Learn: 検出されたアプリ</a> / <a href="https://learn.microsoft.com/ja-jp/intune/governance/monitor-audit-logs" target="_blank" rel="noopener">Learn: Intune監査ログ(管理者操作のみ)</a> / <a href="https://learn.microsoft.com/ja-jp/intune/device-management/actions/locate" target="_blank" rel="noopener">Learn: デバイスの検索(位置・24時間削除)</a> / <a href="https://learn.microsoft.com/ja-jp/defender-endpoint/device-control-overview" target="_blank" rel="noopener">Learn: MDEデバイス制御</a> / <a href="https://learn.microsoft.com/ja-jp/defender-endpoint/web-content-filtering" target="_blank" rel="noopener">Learn: Webコンテンツフィルタリング</a> / <a href="https://learn.microsoft.com/ja-jp/autopilot/overview" target="_blank" rel="noopener">Learn: Windows Autopilot</a></p>
+
+<h3>7-2. 最大のギャップ: PC操作ログと内部統制</h3>
+<div class="danger">
+<strong>「Intuneで置換可能」と単純化しないこと。</strong> OPTiM Bizの操作ログ(ログオン/電源/印刷等・1年保管)に相当する利用者PC操作ログの収集機能はIntuneに存在しない(Intuneの監査ログは管理者の設定変更履歴)。上場企業の内部統制・情報漏えい対策の文脈でPC操作証跡が監査上の要件になっている場合、Microsoft側での充足は<strong>MDEのデバイス制御証跡・Advanced Hunting(Defenderスイート)、Purview監査(E5系で強化)等の組合せ設計</strong>か、<strong>操作ログ専用製品の併用</strong>になる。貴社の監査要件(何のログを何年保持する必要があるか)を情報システム部門・監査対応部門で確認の上、置換範囲を決めるのが良いと想定する。
+</div>
+
+<h3>7-3. 費用の構図</h3>
+<ul>
+  <li>Intune Plan 1はE3内包のため、<strong>OPTiM解約→Intune移行のライセンス追加費用は原則ゼロ</strong>(リモートヘルプ・高度分析等も2026年Q3からE3へ内包展開)。</li>
+  <li>ただし上記ギャップ(操作ログ・物品管理・SaaS管理)の代替製品・代替設計にかかる費用と、<strong>移行工数(モバイル再キッティング・Autopilot設計等)という「ライセンス外コスト」</strong>が発生する(→第8章・第11章)。</li>
+  <li>逆にCrowdStrike案(S2)ではOPTiM Biz Premium費用(年約1,764万円)が継続する。<strong>Falcon Discover等はセキュリティ視点の資産可視化であり、MDM・台帳管理の代替にはならない</strong>(→第3章)。</li>
+</ul>
+</section>
+
+<!-- ===================== 8 ===================== -->
+<section id="s8">
+<h2>8. 費用試算(1,500ユーザー/台・年額と3年)</h2>
+
+<h3>8-1. 試算の前提(必ず読むこと)</h3>
+<ol>
+  <li><strong>1,500ユーザー=Windows PC 1,500台</strong>と仮置き。<strong>Microsoftはユーザー単位課金(1ユーザー最大5台までカバーとされる)、CrowdStrike・OPTiM・トレンドマイクロはデバイス/ID単位課金</strong>のため、共有端末・会議室PC・1人複数台があると実効単価が変わる。台数がユーザー数を大きく超える環境ではデバイス課金側が不利に、逆なら有利になる。<span class="src">ユーザー5台条件はDefender for Business公式ページで明記。MDE P1/P2のユーザーライセンスも同趣旨だが、正確な条件は契約文書(Product Terms)で確認を推奨。</span></li>
+  <li><strong>サーバーは全シナリオで別建て・本試算に含めない。</strong>MicrosoftのMDEユーザーライセンスはサーバーを対象外とし、Defender for Servers(Defender for Cloud経由・サーバー単位課金)が別途必要。CrowdStrikeはサーバーも同一エージェントだが台数課金に加算される。<strong>貴社のサーバー台数(オンプレ/クラウド)を確定してから見積に織り込むこと。</strong><span class="src"><a href="https://learn.microsoft.com/en-us/defender-endpoint/minimum-requirements" target="_blank" rel="noopener">Learn: MDE最小要件(サーバー別ライセンスの明記)</a></span></li>
+  <li><strong>モバイル(iOS/Android)は別建て。</strong>OPTiM Bizのモバイル管理はPremiumに内包(モバイル1台+PC1台/ID)。IntuneもE3内でモバイル管理可。モバイル脅威防御(MDEモバイル版/Falcon for Mobile)の扱いは見積時に確認。</li>
+  <li><strong>MDR費用は全シナリオで別建て(すべて要見積)。</strong>両案とも24時間365日監視を外部委託する場合の月額は公開されていない。</li>
+  <li>金額は<strong>税抜・定価/参考価格・1ドル=150円換算</strong>。トレンドマイクロは第三者掲載の参考価格(公式価格表は2026年1月末からパートナーポータル限定で非公開)。CrowdStrikeは米国定価で、<strong>実勢値引きは織り込んでいない</strong>。</li>
+</ol>
+
+<h3>8-2. 単価一覧(本試算で使用)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:36%">項目</th><th style="width:20%">単価</th><th style="width:22%">年額換算(1人/台)</th><th>出所の性質</th></tr>
+  <tr><td><span class="tag tag-ms">MS</span>Defenderスイート(MDE P2ほか4製品)</td><td>1,799円/人/月</td><td>21,588円</td><td>公式日本円定価</td></tr>
+  <tr><td><span class="tag tag-ms">MS</span>M365 E5への更改差額(E5−E3)</td><td>3,148円/人/月</td><td>37,776円</td><td>公式日本円定価の差</td></tr>
+  <tr><td><span class="tag tag-cs">CS</span>Falcon Enterprise</td><td>$184.99/台/年</td><td>27,749円(150円換算)</td><td>米国公式定価(日本円定価なし)</td></tr>
+  <tr><td><span class="tag tag-tm">Trend</span>V1ES Essentials(EDR込・65クレジット)</td><td>—</td><td>11,050円/台</td><td>第三者掲載の参考価格(税別)</td></tr>
+  <tr><td><span class="tag tag-tm">Trend</span>V1ES Core(EPPのみ・45クレジット)</td><td>—</td><td>7,650円/台</td><td>第三者掲載の参考価格(税別)</td></tr>
+  <tr><td><span class="tag tag-op">OPTiM</span>OPTiM Biz Premium</td><td>980円/ID/月</td><td>11,760円</td><td>公式定価</td></tr>
+  <tr><td><span class="tag tag-op">OPTiM</span>OPTiM Biz単体(Windows PC)</td><td>500円/台/月</td><td>6,000円</td><td>公式定価(直販)</td></tr>
+</table>
+</div>
+
+<h3>8-3. シナリオ別 年額・3年総額(ライセンスのみ・概算)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:30%">シナリオ</th><th style="width:34%">内訳(年額)</th><th style="width:14%">年額合計</th><th style="width:12%">3年総額</th><th style="width:10%">EDR</th></tr>
+  <tr><td><strong>S0 現行路線の更新</strong><br>V1ES Essentials+OPTiM Premium</td><td>Trend 1,658万+OPTiM 1,764万</td><td class="price">3,422万円</td><td>1億266万円</td><td class="yes">あり</td></tr>
+  <tr><td>S0' 現行路線(EDRなし)<br>V1ES Core+OPTiM Premium</td><td>Trend 1,148万+OPTiM 1,764万</td><td class="price">2,912万円</td><td>8,735万円</td><td class="no">なし</td></tr>
+  <tr><td><strong>S1 Microsoft統一</strong><br>E3+Defenderスイート、Intuneへ集約</td><td>Defenderスイート 3,238万+Intune 0円<br><span class="small">(Trend・OPTiM解約。ギャップ代替費は別途)</span></td><td class="price">3,238万円</td><td>9,715万円</td><td class="yes">あり<br><span class="small">+ID/メール/SaaS保護</span></td></tr>
+  <tr><td>S1' Microsoft部分導入<br>E3+DefenderスイートでOPTiM Premium継続</td><td>3,238万+OPTiM 1,764万</td><td class="price">5,002万円</td><td>1億5,007万円</td><td class="yes">あり</td></tr>
+  <tr><td><strong>S2 CrowdStrike導入</strong><br>Falcon Enterprise+OPTiM Premium継続</td><td>CS定価 4,162万+OPTiM 1,764万<br><span class="small">(実勢は値引きあり・要見積)</span></td><td class="price">5,926万円<br><span class="small">(定価)</span></td><td>1億7,779万円<br><span class="small">(定価)</span></td><td class="yes">あり<br><span class="small">+脅威ハンティング</span></td></tr>
+  <tr><td>S2' CrowdStrike導入(MDM最小化)<br>Falcon Enterprise+OPTiM Biz単体(PC)</td><td>CS定価 4,162万+OPTiM 900万<br><span class="small">(Premium固有機能を放棄する場合)</span></td><td class="price">5,062万円<br><span class="small">(定価)</span></td><td>1億5,187万円</td><td class="yes">あり</td></tr>
+  <tr><td>S3 E5フル統一(参考)<br>E3→E5更改、Intuneへ集約</td><td>E5差額 5,666万<br><span class="small">(Purview・監査強化・Security Copilot内包等も得る)</span></td><td class="price">5,666万円</td><td>1億6,999万円</td><td class="yes">あり<br><span class="small">+コンプラ/監査</span></td></tr>
+</table>
+</div>
+<p class="small">計算: Defenderスイート1,799円×1,500人×12月=3,238万円/Falcon Enterprise $184.99×1,500台×150円=4,162万円/OPTiM Premium 980円×1,500ID×12月=1,764万円/V1ES Essentials 11,050円×1,500台=1,658万円/E5差額3,148円×1,500人×12月=5,666万円。万円未満四捨五入。</p>
+
+<h3>8-4. 読み取れる構図と留意点</h3>
+<ul>
+  <li><strong>定価ベースでは、S1(Microsoft統一)は現行維持(S0)とほぼ同水準の年額で、EDRに加えID保護(Entra ID P2)・メール保護(MDO P2)・SaaS可視化(MDCA)まで含む</strong>。これは「EDR単品の追加」ではなくスイートとしての価格構造による。</li>
+  <li><strong>S2(CrowdStrike)は定価比較では最も高いが、(a)CrowdStrikeの実勢は値引き幅が大きいとされる(未検証・要見積)、(b)Falcon Enterpriseには脅威ハンティング(OverWatch)が含まれ、Microsoft側で同等の人的ハンティングを得るにはDefender Experts Hunting(別料金・要見積)が必要</strong>、という2点で単純比較はできない。スイート同士の「含まれるもの」の差を第12章のリストで見積時に揃えること。</li>
+  <li><strong>ライセンス外コスト(本試算対象外):</strong> 移行SI費・並行稼働期間の二重契約・Intune/Autopilot設計構築・モバイル再キッティング・管理者教育・操作ログ等ギャップ代替製品費。<strong>S1はライセンス追加費が小さい一方で社内設計・移行の工数が最も重く、S2は逆にライセンス費が重く移行は「エージェント入替のみ」で軽い</strong>、という非対称性がある。</li>
+  <li><strong>EDRデータ保持期間の構造差(調査・監査の遡及可能性):</strong> MDE P2はAdvanced Huntingの生データ30日(アラート等はより長期)。CrowdStrikeは標準のテレメトリ保持期間が短く、長期保持はNext-Gen SIEM/長期リポジトリの追加契約になるという構造の指摘があるが、<strong>現行の標準保持日数は公開情報で確定できなかった(未確認・見積時に確認)</strong>。</li>
+</ul>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section id="s9">
+<h2>9. リスクと信頼性 — 両社の障害・侵害の事実関係と集中リスク論</h2>
+<p>「CrowdStrikeの2024年障害」「Microsoftの侵害履歴」はいずれも選定議論で必ず出る論点のため、一次情報ベースで事実関係を整理する。<strong>どちらか一方を不採用にする決定打ではなく、対等に評価すべき既知リスクと整理するのが良いと想定する。</strong></p>
+
+<h3>9-1. CrowdStrike 2024年7月19日の世界的障害</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:22%">項目</th><th>事実関係</th></tr>
+  <tr><td>原因</td><td>コンテンツ更新「Channel File 291」で、テンプレートが21入力フィールドを定義する一方センサー側が20しか供給しない不一致→範囲外メモリ読み取りでWindowsがクラッシュ(BSOD)。実行時境界チェックの欠如とバリデーターの論理エラーが重なった(公式RCAで詳細公表)</td></tr>
+  <tr><td>影響</td><td>約850万台のWindows端末(Microsoft推計)。Fortune 500(Microsoft除く)の直接損失54億ドルとの推計(Parametrix)。7/29時点でWindowsセンサーの約99%が復帰</td></tr>
+  <tr><td>再発防止</td><td>①コンテンツ更新への実行時境界チェック追加 ②カナリア→リング式の段階的デプロイ ③<strong>顧客側で更新配信を制御できる新機能</strong> ④独立第三者ベンダー2社によるセンサーコードレビュー(結果の公表有無は未確認)。2024年9月に米下院小委員会で公式謝罪</td></tr>
+  <tr><td>訴訟</td><td>Delta航空の5億ドル超請求訴訟は2025年5月に重過失・コンピュータ不法侵入で審理継続(係属中。CrowdStrikeは契約上の責任上限を一桁百万ドル水準と主張)。株主証券訴訟は2026年1月に連邦地裁が棄却</td></tr>
+  <tr><td>事業への影響</td><td>顧客補償で純新規ARRに約6,000万ドルの影響が出たが、解約率は低く(グロスリテンション約97%維持)、2026年8月発表の四半期決算では純新規ARRが過去最高(3.3億ドル)・ARR58.4億ドル(+25%)と障害前を上回る成長に回復</td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf" target="_blank" rel="noopener">CrowdStrike公式RCA(PDF)</a> / <a href="https://www.cybersecuritydive.com/news/crowdstrike-cost-fortune-500-losses-cyber-insurance/722396/" target="_blank" rel="noopener">Parametrix推計(報道)</a> / <a href="https://www.reuters.com/sustainability/boards-policy-regulation/delta-can-sue-crowdstrike-over-computer-outage-that-caused-7000-canceled-flights-2025-05-19/" target="_blank" rel="noopener">Reuters(Delta訴訟)</a> / <a href="https://www.cnbc.com/2026/01/14/crowdstrike-defeats-shareholder-lawsuit-over-huge-software-outage.html" target="_blank" rel="noopener">CNBC(証券訴訟棄却)</a> / <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-reports-second-quarter-fiscal-year-2027-financial" target="_blank" rel="noopener">CrowdStrike決算(2026-08-26)</a> / <a href="https://homeland.house.gov/hearing/an-outage-strikes-assessing-the-global-impact-of-crowdstrikes-faulty-software-update/" target="_blank" rel="noopener">米下院公聴会</a></p>
+
+<h3>9-2. Microsoft側のセキュリティインシデント</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:22%">事案</th><th>事実関係</th></tr>
+  <tr><td>Storm-0558(2023)</td><td>中国関連の攻撃者が2016年作成のMSAコンシューマ署名鍵(2021年に失効させるべきだった)で認証トークンを偽造し、22組織・500人超のメールに侵入。米国務省だけで約6万通が窃取。<strong>米政府のCyber Safety Review Board(CSRB)は「防止可能だった」「回避可能なエラーのカスケード」「セキュリティ文化は不適切で刷新が必要」と2024年4月に結論</strong>。鍵窃取の経路は2026年時点でも公式には未解明。侵害の検知はMicrosoft自身ではなく米国務省からの通報</td></tr>
+  <tr><td>Midnight Blizzard(2024)</td><td>ロシアSVR系がMFA未設定のレガシー非本番テナントへのパスワードスプレーで侵入し、上級幹部メール・ソースコードの一部にアクセス</td></tr>
+  <tr><td>対応(SFI)</td><td>Secure Future Initiativeに34,000人相当のエンジニアを投入、全社員の人事評価・幹部報酬をセキュリティに連動。2026年7月報告でフィッシング耐性MFA 99.97%等を公表。<strong>ただしこれらは自己報告値で、独立第三者による検証はない。CSRB自体が2025年1月に解散され、政府主導の第三者レビュー枠組みは消滅した</strong></td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.cisa.gov/sites/default/files/2025-03/CSRBReviewOfTheSummer2023MEOIntrusion508.pdf" target="_blank" rel="noopener">CSRB報告書(CISA公式PDF)</a> / <a href="https://www.microsoft.com/en-us/msrc/blog/2024/01/microsoft-actions-following-attack-by-nation-state-actor-midnight-blizzard" target="_blank" rel="noopener">Microsoft MSRC公式(Midnight Blizzard)</a> / <a href="https://www.microsoft.com/en-us/trust-center/security/secure-future-initiative/sfi-progress-report-july-2026" target="_blank" rel="noopener">SFI進捗報告(2026-07)</a> / <a href="https://www.securityweek.com/dhs-disbands-cyber-safety-review-board-ending-one-of-cisas-few-bright-spots/" target="_blank" rel="noopener">CSRB解散(報道)</a></p>
+
+<h3>9-3. 「単一ベンダー集中」を巡る両論(Microsoft統一案への賛否)</h3>
+<div class="tablewrap">
+<table>
+  <tr><th style="width:50%">集中リスク論(統一に慎重な立場)</th><th style="width:50%">集約擁護論(統一を支持する立場)</th></tr>
+  <tr><td>
+    <ul>
+      <li>OS・ID・メール・セキュリティを同一ベンダーに依存すると「単一の侵害がエコシステム全体を損なう」(Google・2024年。<strong>ただし競合ベンダーの立場</strong>)</li>
+      <li>Wyden米上院議員は2025年9月、FTCにMicrosoftの「重大なセキュリティ過失」の調査を要求し「OS独占と過失文化の組合せは国家安全保障上の脅威」と主張(調査開始の有無は未確認)</li>
+      <li>ソフトウェア多様性を防御の核心とする「モノカルチャー」警告は2003年のSchneier氏らの報告書に遡る</li>
+      <li>攻撃者視点では、防御側もMicrosoft製なら攻撃検証環境を1社分揃えれば済むという議論</li>
+    </ul>
+  </td><td>
+    <ul>
+      <li>Gartner 2022年調査: 組織の75%がセキュリティベンダー集約を推進(2020年は29%)。主動機はコストではなく異種混在スタックの運用非効率と統合不足</li>
+      <li>IBM/Palo Alto共同調査(2025): 組織は平均83のセキュリティ製品・29ベンダーを利用し、断片化のコストは年商の約5%相当(<strong>ベンダー共同調査</strong>)</li>
+      <li>Microsoft委託のForrester TEI調査(2026年6月): Microsoft Securityへの統合で3年ROI 124%・侵害可能性最大30%減(<strong>ベンダー委託調査</strong>)</li>
+      <li>相関・自動対応(XDR)は同一ベンダー内が最も速く深いという実装上の利点</li>
+    </ul>
+  </td></tr>
+</table>
+</div>
+<p class="src">出典: <a href="https://www.securityweek.com/google-cites-monoculture-risks-in-response-to-csrb-report-on-microsoft/" target="_blank" rel="noopener">SecurityWeek(Google見解)</a> / <a href="https://www.theregister.com/2025/09/11/wyden_microsoft_insecure/" target="_blank" rel="noopener">The Register(Wyden書簡)</a> / <a href="https://www.csoonline.com/article/573617/most-enterprises-looking-to-consolidate-security-vendors.html" target="_blank" rel="noopener">CSO Online(Gartner集約調査)</a> / <a href="https://newsroom.ibm.com/2025-01-28-ibm-and-palo-alto-networks-find-platformization-is-key-to-reduce-cybersecurity-complexity" target="_blank" rel="noopener">IBM公式(断片化コスト調査)</a> / <a href="https://www.microsoft.com/en-us/security/blog/2026/06/18/new-forrester-study-shows-customers-who-unified-with-microsoft-security-benefited-from-124-roi/" target="_blank" rel="noopener">Microsoft(Forrester TEI・委託調査)</a></p>
+<div class="note"><strong>整理:</strong> 「OSベンダーとは別レイヤの防御を持つ」ことに価値を置くならCrowdStrike案に、「検知〜ID遮断〜監査の一気通貫と運用一元化」に価値を置くならMicrosoft案に分がある。<strong>どちらの立場にも定量的根拠があり、貴社がどちらのリスクをより重く見るかという経営判断の領域</strong>と整理するのが良いと想定する。なお中立的立場(非ベンダー・非委託)からMicrosoft集中を積極的に擁護する公開見解は今回の調査ではほとんど確認できなかった点は付記する。</div>
+</section>
+
+<!-- ===================== 10 ===================== -->
+<section id="s10">
+<h2>10. M365 Copilot・エコシステム観点</h2>
+<ul>
+  <li><strong>ライセンス上の依存関係はない。</strong> M365 Copilotの利用にDefender/CrowdStrikeいずれの採用も技術的な前提条件ではなく、「Copilotを使うからDefenderが必須」という関係は存在しない。エンドポイント製品の選定はCopilot活用と切り離して成立する。</li>
+  <li><strong>実利があるのは運用・統制の一元化。</strong> Microsoft統一の場合、(a)Defender/Entra/Intune/Purviewが同一ポータル群・同一ID基盤で完結し、Copilot導入時に整備した統制(条件付きアクセス・監査・DLP)とセキュリティ運用が同じ管理面に乗る、(b)デバイス脅威レベル→条件付きアクセス遮断のような自動連携が設定のみで実現する、(c)管理者のスキルセットがMicrosoft系に集約できる、という運用面の利点がある(→第4章5節)。</li>
+  <li><strong>Security Copilot:</strong> セキュリティ運用向けの生成AI。<strong>E5/E7には2025年11月から追加費用なしで内包</strong>(1,000ライセンスあたり月400 SCU)されるが、<strong>E3+Defenderスイート構成(S1)は内包対象外</strong>で従量課金($4/SCU/時〜)。「AIによるSOC省力化」を重視する場合、Microsoft側はE5(S3)で最大化される。CrowdStrike側の対応物はCharlotte AI(価格未確認)。<span class="src"><a href="https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion" target="_blank" rel="noopener">Learn: Security Copilot内包</a></span></li>
+  <li><strong>逆方向の留意:</strong> 第9章の集中リスク論のとおり、生産性(M365+Copilot)・ID(Entra)・セキュリティ(Defender)の全レイヤを単一ベンダーへ寄せることへの慎重論は存在する。CrowdStrike案は「Microsoftエコシステムの利便は生産性領域で享受しつつ、防御レイヤだけ独立させる」という設計思想であり、これ自体が一つの合理的な選択肢である。</li>
+</ul>
+</section>
+
+<!-- ===================== 11 ===================== -->
+<section id="s11">
+<h2>11. 移行シナリオの想定とPoC評価観点</h2>
+
+<h3>11-1. 段階移行の想定(S1: Microsoft統一の場合)</h3>
+<ol>
+  <li><strong>フェーズ0(意思決定前):</strong> 現行製品名・EDR有無・契約更新月の確定(第2章)/監査上のログ要件確定(第7章)/両案のMDR込み見積取得(第12章)。</li>
+  <li><strong>フェーズ1(セキュリティ):</strong> Defenderスイート調達→パイロット部門でMDEオンボード(既存AVと並行・Defender AVパッシブモード)→検出テスト・業務アプリ干渉確認(目安1カ月程度・ベンダー解説ベース)→段階展開→トレンドマイクロ製品アンインストール。</li>
+  <li><strong>フェーズ2(資産管理):</strong> Intune設計(コンプライアンスポリシー・アプリ配布・Autopilot)→PCはEntra参加/共同管理へ→<strong>モバイルはApple Business Manager/Android Enterpriseの登録方式次第で初期化・再キッティングが必要になり得るため、台数と手順を先に確定</strong>→ギャップ機能(操作ログ等)の代替確定後にOPTiM解約。</li>
+  <li><strong>順序の考え方:</strong> セキュリティ(フェーズ1)と資産管理(フェーズ2)は独立に進められる。<strong>EOL期限(2026/12/31想定)が迫るのはセキュリティ側のみ</strong>のため、フェーズ1先行・フェーズ2は期限に縛られず品質優先、という分割が良いと想定する。</li>
+</ol>
+<p>S2(CrowdStrike)の場合は上記フェーズ1を「Falconセンサー展開(Defender AVは自動パッシブ/無効化、Windows Serverのみ手動設定)→検証→旧AV削除」に読み替える。フェーズ2は発生しない(OPTiM継続)。</p>
+
+<h3>11-2. PoC(検証)評価項目の例</h3>
+<p>第5章の結論(公開データでは検出力の優劣を断定できない)を踏まえ、最終選定はPoCでの実測が決め手になると想定する。評価観点の例:</p>
+<ul>
+  <li><strong>検出・防御:</strong> 無害化された攻撃シミュレーション(各社提供の評価ラボ/デモ)での検知内容と説明のわかりやすさ。</li>
+  <li><strong>誤検知:</strong> 貴社の業務アプリ(基幹システムクライアント・CADビューア・勤怠等の常駐ソフト)での誤検知・ブロック有無。<em>AV-Comparatives 2025ではCrowdStrikeは非業務系ソフトで平均以上の誤検知、Microsoftは一般業務ソフトで誤検知ゼロという結果もあり(確度中)、自社アプリでの実測が重要。</em></li>
+  <li><strong>性能:</strong> 起動時間・ファイルコピー・フルスキャン時の体感とリソース使用率(標準/低スペック端末の両方)。</li>
+  <li><strong>互換性:</strong> 他常駐ソフト(OPTiM Bizエージェント・資産管理系・VPN)との競合、VDI・工場系/計測系の特殊端末、macOS。</li>
+  <li><strong>運用:</strong> アラート画面の日本語品質・トリアージ動線、自動対応(AIR/Fusion)の実効性、レポート/監査出力、管理者の学習コスト。</li>
+  <li><strong>サポート:</strong> 日本語サポートの範囲・時間帯(特にCrowdStrikeはSOC日本語対応範囲が未確認のため必須確認)。</li>
+</ul>
+</section>
+
+<!-- ===================== 12 ===================== -->
+<section id="s12">
+<h2>12. 見積取得時・ベンダー確認事項リスト</h2>
+<p>本書の費用比較は定価ベースのため、実勢価格・非公開価格の確認が次のアクションになる。確認漏れを防ぐためのリストを示す。</p>
+
+<h3>12-1. CrowdStrike(代理店: マクニカ/SB C&S/NRIセキュア/大塚商会/日立ソリューションズ等)への確認</h3>
+<ol>
+  <li>1,500台規模でのFalcon Enterprise日本円見積(複数年契約・値引き率含む)と、<strong>Falcon Flex(モジュール横断の柔軟ライセンス)適用時の条件</strong></li>
+  <li>Falcon Complete(MDR)の価格と、<strong>SOC対応の日本語範囲・時間帯・国内拠点の有無</strong>(公開情報で未確認)</li>
+  <li>Falcon Discover/Exposure Management/Identity Protection等アドオンの単価(公開定価なし)</li>
+  <li><strong>EDRテレメトリの標準保持日数</strong>と、長期保持(Next-Gen SIEM/長期リポジトリ)の追加費用</li>
+  <li><strong>テレメトリの保存リージョン(日本国内データセンターの有無・準拠法)</strong> — 上場企業の稟議・監査説明で問われる想定</li>
+  <li>Windowsサーバー・モバイル(Falcon for Mobile)を含めた場合の台数と単価</li>
+  <li>2024年障害後の「顧客側での更新配信制御」機能の運用方法(N-1/N-2運用の推奨設定)</li>
+</ol>
+
+<h3>12-2. Microsoft(EA/CSPリセラー)への確認</h3>
+<ol>
+  <li>Defenderスイート(1,799円定価)の貴社契約形態(EA/CSP)での実売単価と、E5更改(S3)との価格差・特別条件</li>
+  <li><strong>Defender Experts MDR/Defender Experts Huntingの日本の貴社での購入可否と価格</strong>(定価非公開・英語のみ提供の運用上の影響)</li>
+  <li>MDE P2単体(参考$5.20/CSP約818円)でのミニマム構成の可否 — Defenderスイート全体が不要な場合の代替経路</li>
+  <li>サーバー保護(Defender for Servers)の課金方式(Azure/Azure Arc経由)と貴社サーバー台数での月額</li>
+  <li>ユーザーライセンスの端末数条件(1ユーザー5台)の正確な適用条件(共有端末の扱い)</li>
+  <li>2026年Q3のE3機能追加(リモートヘルプ等)の貴社テナントへの展開時期</li>
+</ol>
+
+<h3>12-3. 国内MDRベンダー(両案共通)への確認</h3>
+<ol>
+  <li>対象製品(Falcon/MDE)別の月額(1,500台規模)・監視範囲(24時間365日か)・日本語対応</li>
+  <li>対応範囲: 通知のみか、隔離等の対処代行まで含むか。過検知チューニングの有無</li>
+  <li>SLA(通知までの時間)・月次レポート・監査対応(証跡提供)の内容</li>
+</ol>
+
+<h3>12-4. 現行ベンダー(トレンドマイクロ/オプティム)への確認</h3>
+<ol>
+  <li>現行契約の正確な製品名・EDR有無・更新月・残存期間・中途解約条件(第2章)</li>
+  <li>トレンドマイクロ継続案(S0)の正式見積: V1ES Essentials/TrendAI Flexクレジットでの実売価格(参考価格11,050円/台/年の実勢)</li>
+  <li>OPTiM Biz Premiumの契約単位(全社員IDか端末保有者のみか)と、解約・プラン変更条件</li>
+</ol>
+</section>
+
+<!-- ===================== 13 ===================== -->
+<section id="s13">
+<h2>13. 未確認事項一覧</h2>
+<p>調査で確認できなかった事項。本書の結論に影響し得るものから順に記載する。</p>
+<ol>
+  <li><strong>貴社の現行契約の実態</strong>(トレンドマイクロの正確な製品名・EDR有無・OPTiMの契約プラン名と対象数・両契約の更新月) — 本書の全シナリオの前提に関わる。</li>
+  <li><strong>CrowdStrikeの実勢価格</strong>(日本円定価が存在せず、値引き後$159/台・実勢$200〜400/台/年という第三者推計は一次情報で裏付け不可)。Falcon Complete・各アドオンの価格も非公開。</li>
+  <li><strong>Falcon CompleteのSOC日本語対応の正式な範囲</strong>(日本語UI・国内販売体制・国内事例は確認済み。SOCアナリストとの日本語コミュニケーション可否・時間帯は一次情報なし)。</li>
+  <li><strong>Defender Experts MDRの価格</strong>(非公開・要見積。米リセラー参考価格として流通する数値は裏取り不能のため本書では不採用)と日本語提供の予定。</li>
+  <li><strong>Apex Oneオンプレ版の正式なサポート終了日</strong>(公式EOLページへ直接アクセスできず。「2026年12月31日」という記述はSaaS版との混同の可能性があり断定しない)。</li>
+  <li><strong>CrowdStrikeのEDRテレメトリ標準保持日数と日本リージョンの有無</strong>(見積時の必須確認事項)。</li>
+  <li><strong>MITRE評価の一次数値の突合</strong>(MITRE公式サイトの生データは取得できず、「100%」「誤検知ゼロ」等のベンダー主張とMITRE生データの照合は未実施)。</li>
+  <li><strong>Gartner MQ EPP 2026年版でのCrowdStrike・Microsoftのポジション</strong>(2026/5/26公表の存在とTrendAIのLeader継続は確認。両社の個別確認は未了。リプリント本文の強み/注意点も未閲覧)。</li>
+  <li><strong>トレンドマイクロV1ESの公式価格</strong>(2026年1月末からパートナーポータル限定掲載。本書の7,650円/11,050円は第三者掲載の参考値)。</li>
+  <li><strong>Intune Plan 1単体・Intune Suiteの日本円定価</strong>(公式ページは米ドル表記$8/$10のみ。ただしE3内包のため本書の試算には影響しない)。</li>
+  <li><strong>移行工数の相場</strong>(並行稼働約1カ月・全体2〜3カ月はベンダー解説記事の目安であり、1,500台規模の標準的なSI費用の公開情報はない)。</li>
+  <li><strong>OPTiM Biz Premiumの最低契約数・ボリュームディスカウント</strong>(公式未記載)。</li>
+  <li>Wyden議員のFTC調査要求に対する調査開始の有無/CrowdStrikeセンサーコード第三者レビュー結果の公表有無/Delta訴訟の2025年5月以降の審理進捗。</li>
+</ol>
+</section>
+
+<!-- ===================== 14 ===================== -->
+<section id="s14">
+<h2>14. 出典一覧</h2>
+<p class="small">リンクはすべて2026年8月31日時点で確認。◎=公式一次情報、○=評価機関・報道等の第三者情報、△=ベンダー発表(自社に有利な切り取りの可能性)、▲=参考情報(裏取り限定的)。</p>
+
+<h3>Microsoft(公式)</h3>
+<ul class="small">
+  <li>◎ <a href="https://www.microsoft.com/ja-jp/microsoft-365/enterprise/microsoft365-plans-and-pricing" target="_blank" rel="noopener">Microsoft 365 Enterprise プランと価格(ja-jp)</a> — E3/E5/E7日本円定価</li>
+  <li>◎ <a href="https://www.microsoft.com/ja-jp/security/pricing/enterprise/security-suites" target="_blank" rel="noopener">セキュリティスイート価格(ja-jp)</a> — Defenderスイート1,799円・前提条件</li>
+  <li>◎ <a href="https://www.microsoft.com/ja-jp/security/microsoft-defender-pricing" target="_blank" rel="noopener">Microsoft Defenderの価格(ja-jp)</a></li>
+  <li>◎ <a href="https://www.microsoft.com/ja-jp/security/business/threat-protection/microsoft-defender-vulnerability-management-pricing" target="_blank" rel="noopener">Defender脆弱性管理の価格</a> — アドオン299円</li>
+  <li>◎ <a href="https://www.microsoft.com/ja-jp/security/business/microsoft-intune-pricing" target="_blank" rel="noopener">Intuneのプランと価格</a> — アドオン日本円定価</li>
+  <li>◎ <a href="https://www.microsoft.com/en-us/licensing/news/2026-m365-packaging-pricing-updates-faq" target="_blank" rel="noopener">2026年M365価格改定 公式FAQ</a> — 2026/7/1値上げ・E3/E5機能追加</li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/office365/servicedescriptions/microsoft-365-service-descriptions/microsoft-365-tenantlevel-services-licensing-guidance/microsoft-defender-service-description" target="_blank" rel="noopener">Microsoft Defenderサービス記述</a> — P1/P2の内包関係の公式一覧</li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/defender-endpoint/defender-endpoint-plan-1" target="_blank" rel="noopener">Defender for Endpoint Plan 1概要</a> / <a href="https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-endpoint" target="_blank" rel="noopener">MDE概要</a> / <a href="https://learn.microsoft.com/en-us/defender-endpoint/minimum-requirements" target="_blank" rel="noopener">MDE最小要件(サーバー別ライセンス)</a></li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-compatibility" target="_blank" rel="noopener">Defenderウイルス対策と他社製品の互換性</a> — パッシブモードの公式仕様</li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/defender-xdr/microsoft-365-defender" target="_blank" rel="noopener">Defender XDR概要</a> / <a href="https://learn.microsoft.com/ja-jp/defender-xdr/m365d-autoir" target="_blank" rel="noopener">自動調査と対応(AIR)</a> / <a href="https://learn.microsoft.com/en-us/defender-vulnerability-management/defender-vulnerability-management-capabilities" target="_blank" rel="noopener">MDVMプラン比較</a></li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/defender-xdr/defender-experts/defender-experts-mdr-overview" target="_blank" rel="noopener">Defender Experts MDR概要</a> / <a href="https://learn.microsoft.com/en-us/defender-xdr/defender-experts/defender-experts-mdr-prerequisites" target="_blank" rel="noopener">同・前提条件(英語のみ提供)</a> / <a href="https://learn.microsoft.com/ja-jp/defender-xdr/defender-experts/defender-experts-mdr-faq" target="_blank" rel="noopener">同・FAQ</a></li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/copilot/security/security-copilot-inclusion" target="_blank" rel="noopener">Security CopilotのE5/E7内包</a> / <a href="https://www.microsoft.com/en-us/security/pricing/microsoft-security-copilot/" target="_blank" rel="noopener">Security Copilot価格</a> / <a href="https://learn.microsoft.com/en-us/azure/sentinel/billing" target="_blank" rel="noopener">Sentinel課金</a></li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/intune/fundamentals/licensing" target="_blank" rel="noopener">Intuneライセンス</a> / <a href="https://learn.microsoft.com/ja-jp/intune/device-management/inventory-and-status/device-details" target="_blank" rel="noopener">デバイス詳細</a> / <a href="https://learn.microsoft.com/ja-jp/intune/app-management/discovered-apps" target="_blank" rel="noopener">検出されたアプリ</a> / <a href="https://learn.microsoft.com/ja-jp/intune/governance/monitor-audit-logs" target="_blank" rel="noopener">監査ログ</a> / <a href="https://learn.microsoft.com/ja-jp/intune/device-management/actions/locate" target="_blank" rel="noopener">デバイスの検索</a> / <a href="https://learn.microsoft.com/ja-jp/autopilot/overview" target="_blank" rel="noopener">Autopilot概要</a></li>
+  <li>◎ <a href="https://learn.microsoft.com/ja-jp/defender-endpoint/device-control-overview" target="_blank" rel="noopener">MDEデバイス制御</a> / <a href="https://learn.microsoft.com/ja-jp/defender-endpoint/web-content-filtering" target="_blank" rel="noopener">Webコンテンツフィルタリング</a> / <a href="https://learn.microsoft.com/en-us/defender-endpoint/configure-conditional-access" target="_blank" rel="noopener">条件付きアクセス構成</a> / <a href="https://learn.microsoft.com/ja-jp/defender-endpoint/switch-to-mde-overview" target="_blank" rel="noopener">非MS製品からの移行手順</a></li>
+  <li>◎ <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2025-october" target="_blank" rel="noopener">Partner Center 2025年10月(Defenderスイート改称)</a> / <a href="https://learn.microsoft.com/en-us/partner-center/announcements/2025-april" target="_blank" rel="noopener">同 2025年4月(月払い+5%)</a></li>
+</ul>
+
+<h3>CrowdStrike(公式・IR)</h3>
+<ul class="small">
+  <li>◎ <a href="https://www.crowdstrike.com/en-us/pricing/" target="_blank" rel="noopener">公式Pricing</a> / <a href="https://www.crowdstrike.com/en-us/products/bundles/" target="_blank" rel="noopener">バンドル構成</a> / <a href="https://www.crowdstrike.com/ja-jp/pricing/" target="_blank" rel="noopener">日本語版価格ページ(USD表示)</a></li>
+  <li>◎ <a href="https://www.crowdstrike.com/ja-jp/services/falcon-complete-next-gen-mdr/" target="_blank" rel="noopener">Falcon Complete Next-Gen MDR(日本語)</a> / <a href="https://www.crowdstrike.com/en-us/platform/falcon-for-it/" target="_blank" rel="noopener">Falcon for IT</a> / <a href="https://www.crowdstrike.com/en-us/platform/exposure-management/" target="_blank" rel="noopener">Exposure Management</a> / <a href="https://www.crowdstrike.com/en-us/platform/exposure-management/caasm/" target="_blank" rel="noopener">CAASM(Discover)</a></li>
+  <li>◎ <a href="https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf" target="_blank" rel="noopener">Channel File 291 根本原因分析(公式PDF)</a></li>
+  <li>◎ <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-reports-second-quarter-fiscal-year-2027-financial" target="_blank" rel="noopener">Q2 FY2027決算(2026-08-26)</a> / <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-reports-fourth-quarter-and-fiscal-year-2026" target="_blank" rel="noopener">FY2026通期決算</a></li>
+  <li>△ <a href="https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-achieves-100-detection-and-100-protection-most" target="_blank" rel="noopener">MITRE ER7結果の自社発表</a> / <a href="https://www.crowdstrike.com/en-us/press-releases/crowdstrike-unleashes-agentic-security-workforce-to-transform-security-operations/" target="_blank" rel="noopener">Agentic Security Workforce発表</a> / <a href="https://ir.crowdstrike.com/news-releases/news-release-details/falcon-it-risk-based-patching-accelerates-cybersecurity-and-it" target="_blank" rel="noopener">Risk-based Patching発表</a> / <a href="https://www.crowdstrike.com/ja-jp/press-releases/kumagai-gumi-deploys-crowdstrike-falcon-complete-next-gen-mdr-to-combat-advanced-threats/" target="_blank" rel="noopener">熊谷組事例</a></li>
+</ul>
+
+<h3>トレンドマイクロ/オプティム(公式)</h3>
+<ul class="small">
+  <li>◎ <a href="https://success.trendmicro.com/ja-JP/solution/KA-0018471" target="_blank" rel="noopener">ビジネスセキュリティ サポート終了KB</a> / <a href="https://success.trendmicro.com/ja-JP/solution/KA-0009810" target="_blank" rel="noopener">Apex One SaaS EOL案内KB</a> / <a href="https://www.trendmicro.com/ja_jp/about/newsroom/press-releases/2026/pr-202600415-01.html" target="_blank" rel="noopener">TrendAIブランド発表</a> / <a href="https://www.trendmicro.com/ja_jp/business/campaigns/corporate-edition-migration.html" target="_blank" rel="noopener">Corp.移行案内</a></li>
+  <li>○ <a href="https://www.networld.co.jp/product/trendmicro/pro_info/vision-one/" target="_blank" rel="noopener">ネットワールド(一次代理店)V1ESラインアップ</a> / ▲ <a href="https://c-compe.com/securitysoft/product-syousai/trendaiflex/" target="_blank" rel="noopener">TrendAI Flex参考価格(第三者)</a></li>
+  <li>◎ <a href="https://www.optim.co.jp/optim-biz/resources/price/" target="_blank" rel="noopener">OPTiM Biz料金</a> / <a href="https://www.optim.co.jp/newsdetail/20251030-pressrelease-01" target="_blank" rel="noopener">OPTiM Biz Premium提供開始</a> / <a href="https://www.optim.co.jp/newsdetail/20260423-pressrelease-01" target="_blank" rel="noopener">ver.10.5操作ログ標準搭載</a> / <a href="https://www.optim.co.jp/optim-biz/solutions/windows/" target="_blank" rel="noopener">Windows端末管理機能</a></li>
+</ul>
+
+<h3>第三者評価・調査機関</h3>
+<ul class="small">
+  <li>○ <a href="https://www.securityweek.com/mitre-posts-results-of-2025-attck-enterprise-evaluations/" target="_blank" rel="noopener">SecurityWeek: MITRE ER7結果(不参加ベンダー・MITREコメント)</a> / <a href="https://cyberscoop.com/mitre-attack-evaluations-ransomware-macos/" target="_blank" rel="noopener">CyberScoop: MITRE ER6</a> / <a href="https://www.forrester.com/blogs/mitre-attck-evaluations-return-more-coverage-more-nuance/" target="_blank" rel="noopener">Forresterブログ(ER7分析)</a> / <a href="https://www.techzine.eu/blogs/security/137280/why-did-so-many-security-vendors-abandon-mitres-stresstest/" target="_blank" rel="noopener">Techzine(ベンダー撤退の背景)</a></li>
+  <li>○ <a href="https://av-comparatives.org/tests/business-security-test-2026-march-june/" target="_blank" rel="noopener">AV-Comparatives Business Security H1 2026</a> / <a href="https://av-comparatives.org/tests/endpoint-prevention-response-epr-test-2025/" target="_blank" rel="noopener">同EPR Test 2025</a> / <a href="https://selabs.uk/news/se-labs-q4-2025-evaluations-put-endpoint-security-products-to-the-test-across-the-full-attack-chain/" target="_blank" rel="noopener">SE Labs Q4 2025</a> / <a href="https://www.av-test.org/en/news/av-test-awards-2025-celebrating-the-very-best-of-it-security-products/" target="_blank" rel="noopener">AV-TEST Awards 2025</a></li>
+  <li>○ <a href="https://redmondmag.com/articles/2026/06/29/microsoft-crowdstrike-lead-forrester-xdr-wave.aspx" target="_blank" rel="noopener">Redmondmag: Forrester XDR Wave Q2 2026</a> / <a href="https://www.sdxcentral.com/analysis/microsoft-palo-alto-networks-crowdstrike-top-forrester-xdr-wave/" target="_blank" rel="noopener">SDxCentral: XDR Wave Q2 2024</a> / △ <a href="https://www.microsoft.com/en-us/security/blog/2025/07/16/microsoft-is-named-a-leader-in-the-2025-gartner-magic-quadrant-for-endpoint-protection-platforms/" target="_blank" rel="noopener">Microsoft(MQ EPP 2025)</a> / △ <a href="https://newsroom.trendmicro.com/2025-07-17-Trend-Micro-Celebrates-20th-Consecutive-Recognition-as-a-Leader-in-Gartner-R-Magic-Quadrant-TM-Endpoint-Protection-Platforms" target="_blank" rel="noopener">Trend(MQ EPP 2025)</a> / ○ <a href="https://www.morningstar.com/news/business-wire/20260527372319/bitdefender-is-named-a-visionary-in-2026-gartner-magic-quadrant-for-endpoint-protection" target="_blank" rel="noopener">MQ EPP 2026版の存在確認</a></li>
+</ul>
+
+<h3>運用・MDR・リスク関連</h3>
+<ul class="small">
+  <li>○ <a href="https://jp.security.ntt/insights_resources/security_magazine/what-is-edr/" target="_blank" rel="noopener">NTTセキュリティ・ジャパン: EDR運用課題</a> / <a href="https://www.nri-secure.co.jp/service/mss/edr" target="_blank" rel="noopener">NRIセキュア マネージドEDR</a> / <a href="https://www.nri-secure.co.jp/blog/legacyav-to-edr" target="_blank" rel="noopener">NRIセキュア: EDR移行ステップ</a> / <a href="https://www.lac.co.jp/news/2024/07/01_press_01.html" target="_blank" rel="noopener">ラック: JSOC EDR監視</a> / <a href="https://www.softbank.jp/biz/services/security/sbmss/microsoft-defender-for-endpoint/" target="_blank" rel="noopener">ソフトバンクMSS(MDE)</a> / <a href="https://www.otsuka-shokai.co.jp/products/security/pc-tablet/anti-virus/mdr-for-crowdstrike.html" target="_blank" rel="noopener">大塚商会 MDR for CrowdStrike</a> / <a href="https://www.hitachi-solutions.co.jp/security/sp/solution/task/mdr_crowdstrike.html" target="_blank" rel="noopener">日立ソリューションズ MDR</a> / <a href="https://www.macnica.co.jp/business/security/manufacturers/crowdstrike/" target="_blank" rel="noopener">マクニカ CrowdStrikeサポート</a> / <a href="https://www.it-ex.com/products/maker/crowdstrike/falcon.html" target="_blank" rel="noopener">SB C&S IT-EXchange</a></li>
+  <li>○ <a href="https://www.cisa.gov/sites/default/files/2025-03/CSRBReviewOfTheSummer2023MEOIntrusion508.pdf" target="_blank" rel="noopener">CSRB報告書(Storm-0558)</a> / ◎ <a href="https://www.microsoft.com/en-us/msrc/blog/2024/01/microsoft-actions-following-attack-by-nation-state-actor-midnight-blizzard" target="_blank" rel="noopener">Microsoft MSRC(Midnight Blizzard)</a> / △ <a href="https://www.microsoft.com/en-us/trust-center/security/secure-future-initiative/sfi-progress-report-july-2026" target="_blank" rel="noopener">SFI進捗報告2026年7月(自己報告)</a> / ○ <a href="https://www.securityweek.com/dhs-disbands-cyber-safety-review-board-ending-one-of-cisas-few-bright-spots/" target="_blank" rel="noopener">CSRB解散報道</a></li>
+  <li>○ <a href="https://www.reuters.com/sustainability/boards-policy-regulation/delta-can-sue-crowdstrike-over-computer-outage-that-caused-7000-canceled-flights-2025-05-19/" target="_blank" rel="noopener">Reuters(Delta訴訟)</a> / <a href="https://www.cnbc.com/2026/01/14/crowdstrike-defeats-shareholder-lawsuit-over-huge-software-outage.html" target="_blank" rel="noopener">CNBC(証券訴訟棄却)</a> / <a href="https://www.cybersecuritydive.com/news/crowdstrike-cost-fortune-500-losses-cyber-insurance/722396/" target="_blank" rel="noopener">Cybersecurity Dive(Parametrix推計)</a></li>
+  <li>○ <a href="https://www.securityweek.com/google-cites-monoculture-risks-in-response-to-csrb-report-on-microsoft/" target="_blank" rel="noopener">SecurityWeek(Googleのモノカルチャー指摘)</a> / <a href="https://www.theregister.com/2025/09/11/wyden_microsoft_insecure/" target="_blank" rel="noopener">The Register(Wyden書簡)</a> / <a href="https://www.csoonline.com/article/573617/most-enterprises-looking-to-consolidate-security-vendors.html" target="_blank" rel="noopener">CSO Online(Gartner集約調査)</a> / △ <a href="https://newsroom.ibm.com/2025-01-28-ibm-and-palo-alto-networks-find-platformization-is-key-to-reduce-cybersecurity-complexity" target="_blank" rel="noopener">IBM/PANW調査(ベンダー共同)</a> / △ <a href="https://www.microsoft.com/en-us/security/blog/2026/06/18/new-forrester-study-shows-customers-who-unified-with-microsoft-security-benefited-from-124-roi/" target="_blank" rel="noopener">Forrester TEI(Microsoft委託)</a></li>
+  <li>▲ <a href="https://costbench.com/software/endpoint-security/crowdstrike-falcon/" target="_blank" rel="noopener">CostBench(CrowdStrike実勢価格の第三者推計・未検証)</a> / ▲ <a href="https://agileit.com/news/defender-endpoint-p1-pricing-features-comparison/" target="_blank" rel="noopener">Agile IT(MDE単体参考価格)</a> / ▲ <a href="https://www.lanscope.jp/blogs/cyber_attack_cpcp_blog/20250605_27565/" target="_blank" rel="noopener">LANSCOPEブログ(導入期間の目安)</a></li>
+</ul>
+</section>
+
+<footer>
+  本報告書は2026年8月31日時点の公開情報に基づく調査資料であり、特定製品の採用を推奨するものではない。<br>
+  価格は定価・参考価格(税抜)であり、実勢価格は各社への見積で確認のこと。ベンダー発表・第三者推計は本文中に確度を明示している。<br>
+  作成: 導入推進担当(調査支援: Claude) / 検証: 重要51主張の敵対的再検証(確認44・訂正4・不採用3)
+</footer>
+
+
+</div>
+</body>
+</html>
